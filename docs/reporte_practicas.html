@@ -1,0 +1,938 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Reporte de práctica · AireVigía</title>
+<style>
+  @page { size: Letter; margin: 22mm 18mm 20mm 18mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", Calibri, Arial, sans-serif;
+    font-size: 10.5pt; line-height: 1.55; color: #1e293b;
+    margin: 0 auto; max-width: 178mm; padding: 0 0 18mm;
+  }
+  h1, h2, h3, h4 { color: #0f172a; line-height: 1.25; margin: 0 0 .45em; page-break-after: avoid; }
+  h1 { font-size: 16pt; margin-top: 1.5em; padding-bottom: .22em; border-bottom: 2.5px solid #0d9488; }
+  h2 { font-size: 12.5pt; margin-top: 1.35em; color: #0d9488; }
+  h3 { font-size: 11pt; margin-top: 1.1em; }
+  p { margin: 0 0 .7em; text-align: justify; orphans: 2; widows: 2; }
+  ul, ol { margin: 0 0 .85em 1.25em; padding: 0; }
+  li { margin-bottom: .28em; }
+  table { border-collapse: collapse; width: 100%; margin: .7em 0 1.1em; font-size: 9.2pt; page-break-inside: avoid; }
+  th, td { border: 1px solid #cbd5e1; padding: 4px 7px; vertical-align: top; text-align: left; }
+  th { background: #f1f5f9; font-weight: 600; }
+  tbody tr:nth-child(even) { background: #fafafa; }
+  code, pre { font-family: Consolas, "Courier New", monospace; }
+  code { font-size: 9pt; background: #f1f5f9; padding: 1px 4px; border-radius: 3px; }
+  pre { background: #0f172a; color: #e2e8f0; padding: 9px 11px; border-radius: 6px;
+        font-size: 8.3pt; line-height: 1.4; overflow-x: auto; page-break-inside: avoid; }
+  pre code { background: none; color: inherit; padding: 0; }
+
+  /* ---------- Portada institucional ---------- */
+  .cover { min-height: 228mm; page-break-after: always; text-align: center;
+           display: flex; flex-direction: column; justify-content: flex-start; padding-top: 6mm; }
+  .cover .uni { font-size: 15pt; font-weight: 700; color: #0f172a; letter-spacing: .01em; }
+  .cover .carrera { font-size: 12.5pt; color: #0d9488; font-weight: 600; margin-top: .2em; }
+  .cover .rule { border: none; border-top: 3px solid #0d9488; width: 55%; margin: 8mm auto; }
+  .cover .logo { font-size: 9pt; color: #94a3b8; letter-spacing: .2em; text-transform: uppercase; }
+  .cover .fields { margin: 12mm auto 0; text-align: left; display: table; font-size: 11pt; }
+  .cover .fields div { display: table-row; }
+  .cover .fields span { display: table-cell; padding: 4px 14px 4px 0; vertical-align: bottom; }
+  .cover .fields span:first-child { color: #64748b; white-space: nowrap; }
+  .cover .fields .val { font-weight: 600; color: #0f172a; }
+  .cover .blankcell { border-bottom: 1px dotted #94a3b8; min-width: 58mm; }
+  .cover .project { font-size: 20pt; font-weight: 700; color: #0d9488; margin-top: 1.5em; }
+  .cover .project small { display: block; font-size: 11pt; font-weight: 400; color: #475569; margin-top: .35em; }
+  .cover .place { margin-top: auto; padding-top: 16mm; font-size: 10.5pt; color: #475569; }
+
+  /* ---------- Índice ---------- */
+  .toc { font-size: 10pt; margin-top: .6em; }
+  .toc div { margin-bottom: 3px; }
+  .toc a { color: #334155; text-decoration: none; }
+  .toc .lvl1 { font-weight: 600; margin-top: 6px; }
+  .toc .lvl2 { padding-left: 1.6em; }
+  .toc .lvl3 { padding-left: 3.2em; font-size: 9.5pt; color: #475569; }
+  .toc .num { color: #0d9488; font-weight: 700; display: inline-block; min-width: 2.6em; }
+
+  .note { background: #f0fdfa; border-left: 4px solid #0d9488; padding: 9px 13px; margin: .9em 0;
+          font-size: 9.4pt; page-break-inside: avoid; }
+  .warn { background: #fffbeb; border-left: 4px solid #f59e0b; padding: 9px 13px; margin: .9em 0;
+          font-size: 9.4pt; page-break-inside: avoid; }
+
+  /* ---------- Diagramas HTML ---------- */
+  .arch { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px;
+          margin: 1.1em 0 .35em; page-break-inside: avoid; }
+  .arch .node { border: 1.5px solid #0d9488; background: #f0fdfa; border-radius: 6px;
+                padding: 7px 9px; font-size: 8.3pt; font-weight: 600; text-align: center; }
+  .arch .arrow { color: #0d9488; font-weight: 700; font-size: 12pt; }
+  .arch-cap { text-align: center; font-size: 8.3pt; color: #64748b; margin-bottom: 1em; }
+
+  .layers { margin: 1em 0; page-break-inside: avoid; }
+  .layers .layer { border: 1.5px solid #0d9488; border-radius: 6px; padding: 7px 12px; margin-bottom: 5px;
+                   background: #f0fdfa; font-size: 9pt; }
+  .layers .layer b { color: #0d9488; }
+
+  figure { margin: 1em 0 1.2em; page-break-inside: avoid; text-align: center; }
+  figcaption { font-size: 8.5pt; color: #64748b; margin-top: .35em; font-style: italic; }
+  svg { max-width: 100%; height: auto; }
+
+  .badge { display: inline-block; padding: 1px 7px; border-radius: 10px; font-size: 8pt; font-weight: 600; color: #fff; }
+  .b-low { background: #16a34a; } .b-mod { background: #eab308; color:#3f2f00; }
+  .b-high { background: #f97316; } .b-crit { background: #dc2626; }
+  .pagebreak { page-break-before: always; }
+  footer { margin-top: 2.5em; padding-top: .8em; border-top: 1px solid #cbd5e1;
+           font-size: 8.3pt; color: #64748b; text-align: center; }
+  @media print { a { color: inherit; text-decoration: none; } }
+</style>
+</head>
+<body>
+
+<!-- ================= PORTADA ================= -->
+<section class="cover">
+  <div class="uni">Universidad Politécnica de Chiapas</div>
+  <div class="carrera">Ingeniería en Software</div>
+  <hr class="rule">
+  <div class="logo">Reporte de práctica</div>
+
+  <div class="fields">
+    <div><span>Cuatrimestre:</span><span class="val blankcell">&nbsp;</span></div>
+    <div><span>Asignatura:</span><span class="val blankcell">&nbsp;</span></div>
+    <div><span>Nombre de la práctica o proyecto:</span><span class="val">AireVigía</span></div>
+  </div>
+
+  <div class="project">
+    AireVigía
+    <small>Sistema web para el registro, análisis y visualización<br>de la calidad del aire</small>
+  </div>
+
+  <div class="place">
+    Suchiapa, Chiapas &nbsp;·&nbsp; Diciembre de 2026
+  </div>
+</section>
+
+<!-- ================= ÍNDICE ================= -->
+<h1 style="border:none;margin-top:0">Índice general</h1>
+<div class="toc">
+  <div class="lvl1"><span class="num">1.</span><a href="#s1">Introducción</a></div>
+  <div class="lvl2"><span class="num">1.1</span><a href="#s1-1">Antecedentes</a></div>
+  <div class="lvl3"><span class="num">1.1.1</span><a href="#s1-1-1">Links (despliegue, repositorio Git, Drive de videos)</a></div>
+  <div class="lvl2"><span class="num">1.2</span><a href="#s1-2">Planteamiento del problema</a></div>
+  <div class="lvl2"><span class="num">1.3</span><a href="#s1-3">Objetivo general y objetivos específicos</a></div>
+  <div class="lvl2"><span class="num">1.4</span><a href="#s1-4">Justificación del proyecto</a></div>
+  <div class="lvl2"><span class="num">1.5</span><a href="#s1-5">Limitaciones y alcances</a></div>
+  <div class="lvl2"><span class="num">1.6</span><a href="#s1-6">Entregables esperados</a></div>
+  <div class="lvl2"><span class="num">1.7</span><a href="#s1-7">Actividades</a></div>
+
+  <div class="lvl1"><span class="num">2.</span><a href="#s2">Marco referencial</a></div>
+  <div class="lvl2"><span class="num">2.1</span><a href="#s2-1">Marco teórico</a></div>
+  <div class="lvl3"><span class="num">2.1.1</span><a href="#s2-1-1">Definición de conceptos claves</a></div>
+  <div class="lvl2"><span class="num">2.2</span><a href="#s2-2">Estado de la tecnología</a></div>
+  <div class="lvl2"><span class="num">2.3</span><a href="#s2-3">Contexto tecnológico</a></div>
+  <div class="lvl3"><span class="num">2.3.1</span><a href="#s2-3-1">Tecnologías utilizadas</a></div>
+  <div class="lvl3"><span class="num">2.3.2</span><a href="#s2-3-2">Marco metodológico</a></div>
+
+  <div class="lvl1"><span class="num">3.</span><a href="#s3">Metodología y desarrollo del proyecto</a></div>
+  <div class="lvl2"><span class="num">3.1</span><a href="#s3-1">Diseño</a></div>
+  <div class="lvl3"><span class="num">3.1.1</span><a href="#s3-1-1">Diagramas estructurales</a></div>
+  <div class="lvl3"><span class="num">3.1.2</span><a href="#s3-1-2">Diagramas de comportamiento</a></div>
+  <div class="lvl3"><span class="num">3.1.3</span><a href="#s3-1-3">Diagramas arquitectónicos</a></div>
+  <div class="lvl3"><span class="num">3.1.4</span><a href="#s3-1-4">Diagrama de flujo</a></div>
+  <div class="lvl3"><span class="num">3.1.5</span><a href="#s3-1-5">Diagramas de diseño interactivo</a></div>
+
+  <div class="lvl1"><span class="num">4.</span><a href="#s4">Resultados</a></div>
+
+  <div class="lvl1"><span class="num">5.</span><a href="#s5">Conclusiones y recomendaciones</a></div>
+  <div class="lvl2"><span class="num">5.1</span><a href="#s5-1">Conclusiones</a></div>
+  <div class="lvl2"><span class="num">5.2</span><a href="#s5-2">Recomendaciones</a></div>
+
+  <div class="lvl1"><span class="num">6.</span><a href="#s6">Anexos</a></div>
+</div>
+
+<!-- ================= 1. INTRODUCCIÓN ================= -->
+<h1 id="s1" class="pagebreak">1. Introducción</h1>
+<p>
+  El presente documento describe el desarrollo de <strong>AireVigía</strong>, una aplicación web
+  construida con Python y Django para registrar, analizar y comunicar la calidad del aire de una
+  ciudad. El sistema cubre el ciclo completo del dato ambiental: captura de mediciones de seis
+  contaminantes y de variables meteorológicas, clasificación automática por umbrales configurables,
+  interpolación geoespacial, comparación entre periodos, generación de reportes y consulta por
+  roles.
+</p>
+
+<h2 id="s1-1">1.1 Antecedentes</h2>
+<p>
+  La medición de la calidad del aire en entornos urbanos produce datos heterogéneos: concentraciones
+  de contaminantes, coordenadas geográficas, elevaciones del terreno y variables climáticas. En
+  muchos proyectos académicos y en instituciones pequeñas estos datos se administran en hojas de
+  cálculo aisladas, sin validación, sin trazabilidad y sin control de acceso, lo que dificulta su
+  análisis y su publicación.
+</p>
+<p>
+  AireVigía surge como una alternativa integrada: una sola base de datos relacional, validaciones en
+  el servidor y una interfaz web que reutiliza la misma lógica de clasificación en el panel, el
+  mapa, la comparación y los reportes. El proyecto se apoya en tecnologías de código abierto y se
+  despliega en infraestructura de bajo costo, de modo que el modelo pueda replicarse sin licencias.
+</p>
+
+<h3 id="s1-1-1">1.1.1 Links (link de despliegue, repositorio Git, Drive de videos)</h3>
+<p>
+  Todos los recursos de la entrega están publicados y cuentan con permiso de lectura para cualquier
+  persona con el enlace:
+</p>
+<table>
+  <thead><tr><th style="width:27%">Recurso</th><th>Enlace</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><strong>Link de despliegue</strong><br><small>(aplicación en vivo)</small></td>
+      <td><a href="http://52.22.46.176/login/">http://52.22.46.176/login/</a><br>
+          Usuario demo: <code>admin</code> &nbsp;·&nbsp; Contraseña: <code>admin123</code></td>
+    </tr>
+    <tr>
+      <td><strong>Repositorio Git</strong></td>
+      <td><a href="https://github.com/Xanchi12/AireVig-a">https://github.com/Xanchi12/AireVig-a</a></td>
+    </tr>
+    <tr>
+      <td><strong>Drive de videos</strong><br><small>(video técnico)</small></td>
+      <td><a href="https://drive.google.com/file/d/1-f1gkrTzM0u4-afTRNq7QvD3t5D1x7Nh/view">https://drive.google.com/file/d/1-f1gkrTzM0u4-afTRNq7QvD3t5D1x7Nh/view</a></td>
+    </tr>
+    <tr>
+      <td><strong>Drive de videos</strong><br><small>(video de presentación)</small></td>
+      <td><a href="https://drive.google.com/file/d/1erDUrd5Z6ojkedhXomojpqPowriN8NVr/view">https://drive.google.com/file/d/1erDUrd5Z6ojkedhXomojpqPowriN8NVr/view</a></td>
+    </tr>
+  </tbody>
+</table>
+<p>
+  El <strong>video técnico</strong> recorre la arquitectura, el modelo de datos, la lógica de
+  análisis, el control de acceso y el proceso de despliegue. El <strong>video de presentación</strong>
+  resume el problema, las funcionalidades principales y el valor del sistema para un público no
+  técnico.
+</p>
+
+<h2 id="s1-2">1.2 Planteamiento del problema</h2>
+<p>
+  La contaminación atmosférica urbana combina fuentes móviles, industria, material particulado
+  resuspendido y condiciones meteorológicas. Su seguimiento exige manejar grandes volúmenes de datos
+  y traducirlos en información comprensible para públicos distintos: técnicos que registran datos,
+  analistas que interpretan tendencias, autoridades que priorizan intervenciones y ciudadanos que
+  consultan el estado del aire.
+</p>
+<p>
+  Las herramientas de oficina no permiten resolver de forma integrada la captura validada, el
+  análisis geoespacial y la publicación por roles. Esto fragmenta el flujo de trabajo en hojas de
+  cálculo aisladas, sin trazabilidad ni control de acceso. El problema que aborda el proyecto es,
+  por tanto, la ausencia de una plataforma única que garantice datos consistentes desde la captura
+  hasta la publicación.
+</p>
+
+<h2 id="s1-3">1.3 Objetivo general y objetivos específicos</h2>
+<p><strong>Objetivo general.</strong> Desarrollar un sistema web que permita registrar, analizar y
+visualizar la calidad del aire de una ciudad, integrando datos de estaciones de monitoreo,
+meteorología y delimitaciones territoriales.</p>
+<p><strong>Objetivos específicos.</strong></p>
+<ol>
+  <li>Diseñar un modelo de datos relacional que represente zonas, estaciones, mediciones,
+      meteorología, umbrales y usuarios con roles.</li>
+  <li>Implementar un módulo de captura con validación de rangos, unidades y fechas, y con
+      importación masiva desde CSV y Excel.</li>
+  <li>Construir un mapa de contaminación mediante interpolación IDW y una capa de calor
+      configurable por contaminante, fecha y umbral.</li>
+  <li>Generar reportes por contaminante y por estación, con distribución por niveles, detalle
+      diario y exportación a CSV.</li>
+  <li>Ofrecer una comparación entre dos periodos con variación porcentual por estación.</li>
+  <li>Desplegar la aplicación en un entorno Linux accesible por HTTP, con servicios administrados
+      por systemd.</li>
+</ol>
+
+<h2 id="s1-4">1.4 Justificación del proyecto</h2>
+<p>
+  El proyecto se justifica en tres frentes. En lo <strong>técnico</strong>, demuestra la integración
+  de un backend robusto con visualizaciones geoespaciales modernas sin depender de servicios de
+  pago. En lo <strong>académico</strong>, permite aplicar de forma articulada conceptos de bases de
+  datos, desarrollo web, interpolación espacial y control de acceso. En lo <strong>social</strong>,
+  ofrece un modelo replicable de bajo costo para que una entidad pequeña o un grupo de investigación
+  publique información ambiental con calidad y transparencia.
+</p>
+
+<h2 id="s1-5">1.5 Limitaciones y alcances</h2>
+<p><strong>Alcance.</strong> El alcance incluye la aplicación web completa, los datos de
+demostración y el despliegue en la nube.</p>
+<p><strong>Limitaciones.</strong> Quedan fuera del alcance:</p>
+<ul>
+  <li>La integración con sensores físicos o con API oficiales de calidad del aire.</li>
+  <li>La autenticación federada y el diseño responsive de nivel producción.</li>
+  <li>Los certificados TLS (la publicación es por HTTP).</li>
+  <li>Las pruebas automatizadas exhaustivas, que se enuncian como trabajo futuro.</li>
+  <li>El uso de datos reales: las mediciones incluidas son simuladas y demostrativas.</li>
+</ul>
+
+<h2 id="s1-6">1.6 Entregables esperados</h2>
+<ol>
+  <li><strong>Aplicación web funcional</strong> publicada en línea y accesible por HTTP.</li>
+  <li><strong>Repositorio Git</strong> con el código fuente, la documentación y los scripts de
+      despliegue.</li>
+  <li><strong>Base de datos de demostración</strong> con 45 días de datos para 10 estaciones en 4
+      zonas.</li>
+  <li><strong>Video técnico</strong> con el recorrido de la arquitectura y del código.</li>
+  <li><strong>Video de presentación</strong> con el enfoque funcional del sistema.</li>
+  <li><strong>Este reporte</strong> con la memoria técnica del proyecto.</li>
+</ol>
+
+<h2 id="s1-7">1.7 Actividades</h2>
+<table>
+  <thead><tr><th style="width:8%">No.</th><th style="width:52%">Actividad</th><th>Producto</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Análisis del problema y definición de requisitos</td><td>Requisitos funcionales y no funcionales</td></tr>
+    <tr><td>2</td><td>Diseño del modelo de datos y de la arquitectura</td><td>Diagramas estructurales y arquitectónicos</td></tr>
+    <tr><td>3</td><td>Configuración del proyecto Django</td><td>Estructura base y configuración</td></tr>
+    <tr><td>4</td><td>Desarrollo del módulo de captura y validación</td><td>Formularios e importación CSV/Excel</td></tr>
+    <tr><td>5</td><td>Desarrollo de mapas, comparación y reportes</td><td>Módulos de análisis y visualización</td></tr>
+    <tr><td>6</td><td>Implementación de seguridad y roles</td><td>Autenticación y permisos</td></tr>
+    <tr><td>7</td><td>Datos de demostración y pruebas</td><td>Comando <code>seed_demo</code> y pruebas de humo</td></tr>
+    <tr><td>8</td><td>Despliegue en AWS</td><td>Aplicación publicada por HTTP</td></tr>
+    <tr><td>9</td><td>Documentación y videos</td><td>Reporte, guiones y grabaciones</td></tr>
+  </tbody>
+</table>
+
+<!-- ================= 2. MARCO REFERENCIAL ================= -->
+<h1 id="s2">2. Marco referencial</h1>
+
+<h2 id="s2-1">2.1 Marco teórico</h2>
+<p>
+  La calidad del aire se evalúa a partir de la concentración de contaminantes criterio y de su
+  comparación con niveles de referencia. El material particulado (PM2.5 y PM10) se mide en
+  microgramos por metro cúbico y es el indicador de mayor impacto sanitario, porque las partículas
+  finas penetran hasta los alvéolos. Los gases NO₂, SO₂, CO y O₃ se expresan en partes por millón;
+  el ozono es un contaminante secundario que se forma por reacción fotoquímica y alcanza sus máximos
+  en horas de mayor radiación solar.
+</p>
+<p>
+  Para estimar el valor de un contaminante en puntos no muestreados se utiliza la
+  <strong>interpolación por distancia inversa ponderada (IDW)</strong>, que calcula un promedio
+  ponderado de las observaciones cercanas, donde el peso decrece con la distancia:
+</p>
+<pre><code>ẑ(x) = Σ (wᵢ · zᵢ) / Σ wᵢ        con      wᵢ = 1 / dᵢ²</code></pre>
+<p>
+  Se eligió el exponente 2 porque produce superficies suaves sin desbordar el rango observado. El
+  cálculo se realiza en el cliente sobre una cuadrícula reducida que luego se escala con suavizado
+  bilineal, lo que mantiene la interacción fluida aun con mapas de pantalla completa. El modelo 3D
+  emplea un <strong>modelo digital de elevaciones (DEM) demostrativo</strong>: la altura de cada
+  punto se interpola a partir de las elevaciones de las estaciones, no de un terreno real.
+</p>
+
+<h3 id="s2-1-1">2.1.1 Definición de conceptos claves</h3>
+<table>
+  <thead><tr><th style="width:24%">Concepto</th><th>Definición</th></tr></thead>
+  <tbody>
+    <tr><td><strong>PM2.5</strong></td><td>Partículas con diámetro aerodinámico menor a 2,5 µm; penetran profundamente en el sistema respiratorio.</td></tr>
+    <tr><td><strong>PM10</strong></td><td>Partículas con diámetro menor a 10 µm; incluyen polvo, polen y material resuspendido.</td></tr>
+    <tr><td><strong>Umbral</strong></td><td>Valor límite configurable que separa un nivel de calidad de otro (bajo, moderado, alto, crítico).</td></tr>
+    <tr><td><strong>IDW</strong></td><td>Método de interpolación espacial que pondera las observaciones según el inverso de la distancia.</td></tr>
+    <tr><td><strong>DEM</strong></td><td>Modelo digital de elevaciones: representación de la altura del terreno en una malla de puntos.</td></tr>
+    <tr><td><strong>Rol</strong></td><td>Perfil de permisos asignado a un usuario (administrador, técnico, analista, consulta).</td></tr>
+    <tr><td><strong>ORM</strong></td><td>Mapeo objeto-relacional que traduce las clases del modelo a tablas de la base de datos.</td></tr>
+    <tr><td><strong>MTV</strong></td><td>Variante del patrón MVC que emplea Django: Modelo, Plantilla (Template) y Vista.</td></tr>
+  </tbody>
+</table>
+
+<h2 id="s2-2">2.2 Estado de la tecnología</h2>
+<p>
+  Existen plataformas comerciales y oficiales de monitoreo de calidad del aire, pero suelen requerir
+  licencias, infraestructura especializada o integración con redes de sensores certificadas. Para un
+  proyecto académico o una entidad pequeña, la alternativa viable es una aplicación web ligera que
+  reutilice librerías de código abierto para cartografía, gráficas y 3D.
+</p>
+<table>
+  <thead><tr><th style="width:28%">Alternativa</th><th>Ventaja</th><th>Limitación frente al proyecto</th></tr></thead>
+  <tbody>
+    <tr><td>Hojas de cálculo</td><td>Accesibles y conocidas</td><td>Sin validación, sin roles ni análisis geoespacial</td></tr>
+    <tr><td>Plataformas comerciales</td><td>Funcionalidad completa</td><td>Costo de licencia y dependencia del proveedor</td></tr>
+    <tr><td>SIG de escritorio</td><td>Análisis espacial potente</td><td>No publica en web ni gestiona usuarios</td></tr>
+    <tr><td><strong>AireVigía (este proyecto)</strong></td><td>Integración, bajo costo, código abierto</td><td>Datos simulados y despliegue HTTP sin TLS</td></tr>
+  </tbody>
+</table>
+
+<h2 id="s2-3">2.3 Contexto tecnológico</h2>
+<p>
+  El proyecto se ejecuta sobre un stack web maduro y de código abierto. El backend utiliza Django,
+  que aporta ORM, autenticación, formularios y administración; el frontend se apoya en librerías
+  locales incluidas en el repositorio, por lo que no depende de CDN salvo para las teselas del mapa
+  base. La base de datos es SQLite, adecuada para el volumen del proyecto.
+</p>
+
+<h3 id="s2-3-1">2.3.1 Tecnologías utilizadas</h3>
+<table>
+  <thead><tr><th style="width:20%">Capa</th><th style="width:24%">Tecnología</th><th>Uso en el proyecto</th></tr></thead>
+  <tbody>
+    <tr><td>Lenguaje</td><td>Python 3.14</td><td>Lógica del servidor, comandos de gestión y datos demo.</td></tr>
+    <tr><td>Framework</td><td>Django 6.1</td><td>ORM, autenticación, formularios, plantillas y administración.</td></tr>
+    <tr><td>Base de datos</td><td>SQLite</td><td>Persistencia local; adecuada para el volumen del proyecto.</td></tr>
+    <tr><td>Servidor WSGI</td><td>Gunicorn 23</td><td>Dos workers en <code>127.0.0.1:8000</code>.</td></tr>
+    <tr><td>Proxy inverso</td><td>Nginx 1.28</td><td>Puerto 80, archivos estáticos y cabeceras de proxy.</td></tr>
+    <tr><td>Mapas</td><td>Leaflet + Leaflet.draw</td><td>Mapa base, capas, dibujo de zonas y marcadores.</td></tr>
+    <tr><td>Gráficas</td><td>Chart.js</td><td>Tendencias, comparación y distribución por niveles.</td></tr>
+    <tr><td>3D</td><td>Three.js + OrbitControls</td><td>Relieve interactivo coloreado por elevación o PM2.5.</td></tr>
+    <tr><td>Importación</td><td>openpyxl</td><td>Lectura de archivos Excel además de CSV.</td></tr>
+  </tbody>
+</table>
+
+<h3 id="s2-3-2">2.3.2 Marco metodológico</h3>
+<p>
+  Se adoptó un enfoque <strong>iterativo e incremental</strong>, organizado en etapas: análisis,
+  diseño, implementación, verificación y despliegue. Cada iteración añadió un módulo funcional
+  completo —captura, mapas, comparación, reportes— y se validó antes de continuar. La lógica de
+  negocio se concentró en un módulo de servicios para garantizar que una misma regla de
+  clasificación alimente todos los módulos y evitar duplicidad.
+</p>
+<p>
+  La verificación combinó tres niveles: comprobación estática del proyecto
+  (<code>manage.py check</code>), pruebas de humo sobre todas las rutas con una sesión autenticada y
+  verificación funcional del despliegue por HTTP público.
+</p>
+
+<!-- ================= 3. METODOLOGÍA Y DESARROLLO ================= -->
+<h1 id="s3">3. Metodología y desarrollo del proyecto</h1>
+
+<h2 id="s3-1">3.1 Diseño</h2>
+<p>
+  El diseño se documenta mediante diagramas estructurales (modelo de datos), de comportamiento
+  (casos de uso), arquitectónicos (capas y despliegue), de flujo (procesamiento del dato) y de
+  diseño interactivo (interfaz).
+</p>
+
+<h3 id="s3-1-1">3.1.1 Diagramas estructurales</h3>
+<p>
+  El modelo relacional se compone de seis entidades con relaciones uno a muchos: una zona agrupa
+  estaciones, y una estación acumula mediciones y observaciones meteorológicas. La tabla de umbrales
+  es independiente y se consulta por clave de contaminante.
+</p>
+<figure>
+<svg viewBox="0 0 700 400" xmlns="http://www.w3.org/2000/svg" role="img">
+  <style>
+    .ent { fill:#f0fdfa; stroke:#0d9488; stroke-width:1.5; }
+    .et  { font: 700 12px "Segoe UI",Arial,sans-serif; fill:#0f172a; }
+    .ef  { font: 9px "Segoe UI",Arial,sans-serif; fill:#334155; }
+    .ln  { stroke:#0d9488; stroke-width:1.4; fill:none; }
+    .card{ font: 700 10px "Segoe UI",Arial,sans-serif; fill:#0d9488; }
+  </style>
+
+  <!-- Perfil -->
+  <rect class="ent" x="20" y="30" width="180" height="105" rx="6"/>
+  <text class="et" x="110" y="50" text-anchor="middle">Perfil</text>
+  <text class="ef" x="32" y="70">usuario (1:1 con User)</text>
+  <text class="ef" x="32" y="86">rol</text>
+  <text class="ef" x="32" y="102">teléfono</text>
+
+  <!-- Zona -->
+  <rect class="ent" x="260" y="30" width="170" height="105" rx="6"/>
+  <text class="et" x="345" y="50" text-anchor="middle">Zona</text>
+  <text class="ef" x="272" y="70">nombre, descripción</text>
+  <text class="ef" x="272" y="86">color</text>
+  <text class="ef" x="272" y="102">polígono (JSON)</text>
+
+  <!-- Medición -->
+  <rect class="ent" x="500" y="20" width="180" height="120" rx="6"/>
+  <text class="et" x="590" y="40" text-anchor="middle">Medición</text>
+  <text class="ef" x="512" y="60">estación, fecha_hora</text>
+  <text class="ef" x="512" y="76">pm25, pm10, no2</text>
+  <text class="ef" x="512" y="92">so2, co, o3</text>
+  <text class="ef" x="512" y="108">observaciones</text>
+
+  <!-- Estación -->
+  <rect class="ent" x="260" y="210" width="170" height="120" rx="6"/>
+  <text class="et" x="345" y="230" text-anchor="middle">Estación</text>
+  <text class="ef" x="272" y="250">código, nombre</text>
+  <text class="ef" x="272" y="266">latitud, longitud</text>
+  <text class="ef" x="272" y="282">elevación, zona</text>
+  <text class="ef" x="272" y="298">activa</text>
+
+  <!-- Meteorología -->
+  <rect class="ent" x="500" y="220" width="180" height="110" rx="6"/>
+  <text class="et" x="590" y="240" text-anchor="middle">Meteorología</text>
+  <text class="ef" x="512" y="260">estación, fecha_hora</text>
+  <text class="ef" x="512" y="276">temperatura, viento</text>
+  <text class="ef" x="512" y="292">humedad relativa</text>
+
+  <!-- Umbral -->
+  <rect class="ent" x="20" y="220" width="180" height="110" rx="6"/>
+  <text class="et" x="110" y="240" text-anchor="middle">Umbral</text>
+  <text class="ef" x="32" y="260">contaminante (único)</text>
+  <text class="ef" x="32" y="276">unidad</text>
+  <text class="ef" x="32" y="292">bajo, moderado, alto</text>
+
+  <!-- Relaciones -->
+  <line class="ln" x1="345" y1="135" x2="345" y2="210"/>
+  <text class="card" x="352" y="162">1</text>
+  <text class="card" x="352" y="202">N</text>
+
+  <polyline class="ln" points="430,255 590,255 590,140"/>
+  <text class="card" x="438" y="248">1</text>
+  <text class="card" x="598" y="172">N</text>
+
+  <line class="ln" x1="430" y1="285" x2="500" y2="285"/>
+  <text class="card" x="438" y="279">1</text>
+  <text class="card" x="474" y="279">N</text>
+</svg>
+<figcaption>Figura 1. Diagrama entidad-relación del sistema (seis entidades).</figcaption>
+</figure>
+<table>
+  <thead><tr><th style="width:18%">Entidad</th><th style="width:48%">Campos principales</th><th>Propósito</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Perfil</strong></td><td>usuario (1:1), rol, teléfono</td><td>Extiende al usuario con el rol del sistema; se crea por señal.</td></tr>
+    <tr><td><strong>Zona</strong></td><td>nombre, descripción, color, polígono (JSON)</td><td>Delimitación territorial con centroide calculado.</td></tr>
+    <tr><td><strong>Estación</strong></td><td>código único, coordenadas, elevación, zona, activa</td><td>Punto de monitoreo georreferenciado.</td></tr>
+    <tr><td><strong>Medición</strong></td><td>estación, fecha_hora, seis contaminantes</td><td>Registro central de concentraciones.</td></tr>
+    <tr><td><strong>Meteorología</strong></td><td>estación, fecha_hora, temperatura, viento, humedad</td><td>Contexto climático asociado.</td></tr>
+    <tr><td><strong>Umbral</strong></td><td>contaminante (único), unidad, tres límites</td><td>Parámetros de los cuatro niveles de calidad.</td></tr>
+  </tbody>
+</table>
+
+<h3 id="s3-1-2">3.1.2 Diagramas de comportamiento</h3>
+<p>
+  El diagrama de casos de uso resume las interacciones entre los usuarios y el sistema. Las
+  operaciones de consulta están disponibles para todos los roles; las de captura, configuración y
+  administración requieren permisos específicos.
+</p>
+<figure>
+<svg viewBox="0 0 700 400" xmlns="http://www.w3.org/2000/svg" role="img">
+  <style>
+    .uc  { fill:#f0fdfa; stroke:#0d9488; stroke-width:1.4; }
+    .uct { font: 9.5px "Segoe UI",Arial,sans-serif; fill:#0f172a; }
+    .ln  { stroke:#94a3b8; stroke-width:1.2; fill:none; }
+    .act { font: 700 10px "Segoe UI",Arial,sans-serif; fill:#0f172a; }
+  </style>
+
+  <!-- actor -->
+  <circle cx="80" cy="170" r="12" fill="none" stroke="#0d9488" stroke-width="2"/>
+  <line x1="80" y1="182" x2="80" y2="215" stroke="#0d9488" stroke-width="2"/>
+  <line x1="62" y1="195" x2="98" y2="195" stroke="#0d9488" stroke-width="2"/>
+  <line x1="80" y1="215" x2="66" y2="238" stroke="#0d9488" stroke-width="2"/>
+  <line x1="80" y1="215" x2="94" y2="238" stroke="#0d9488" stroke-width="2"/>
+  <text class="act" x="80" y="258" text-anchor="middle">Usuario</text>
+
+  <!-- spine -->
+  <line class="ln" x1="80" y1="200" x2="185" y2="200"/>
+  <line class="ln" x1="185" y1="42" x2="185" y2="358"/>
+
+  <!-- use cases -->
+  <g>
+    <line class="ln" x1="185" y1="42" x2="235" y2="42"/>
+    <ellipse class="uc" cx="385" cy="42" rx="150" ry="19"/>
+    <text class="uct" x="385" y="46" text-anchor="middle">Iniciar sesión</text>
+
+    <line class="ln" x1="185" y1="87" x2="235" y2="87"/>
+    <ellipse class="uc" cx="385" cy="87" rx="150" ry="19"/>
+    <text class="uct" x="385" y="91" text-anchor="middle">Registrar mediciones</text>
+
+    <line class="ln" x1="185" y1="132" x2="235" y2="132"/>
+    <ellipse class="uc" cx="385" cy="132" rx="150" ry="19"/>
+    <text class="uct" x="385" y="136" text-anchor="middle">Importar CSV / Excel</text>
+
+    <line class="ln" x1="185" y1="177" x2="235" y2="177"/>
+    <ellipse class="uc" cx="385" cy="177" rx="150" ry="19"/>
+    <text class="uct" x="385" y="181" text-anchor="middle">Ver mapa de contaminación (IDW)</text>
+
+    <line class="ln" x1="185" y1="222" x2="235" y2="222"/>
+    <ellipse class="uc" cx="385" cy="222" rx="150" ry="19"/>
+    <text class="uct" x="385" y="226" text-anchor="middle">Comparar periodos</text>
+
+    <line class="ln" x1="185" y1="267" x2="235" y2="267"/>
+    <ellipse class="uc" cx="385" cy="267" rx="150" ry="19"/>
+    <text class="uct" x="385" y="271" text-anchor="middle">Generar reportes</text>
+
+    <line class="ln" x1="185" y1="312" x2="235" y2="312"/>
+    <ellipse class="uc" cx="385" cy="312" rx="150" ry="19"/>
+    <text class="uct" x="385" y="316" text-anchor="middle">Configurar umbrales</text>
+
+    <line class="ln" x1="185" y1="357" x2="235" y2="357"/>
+    <ellipse class="uc" cx="385" cy="357" rx="150" ry="19"/>
+    <text class="uct" x="385" y="361" text-anchor="middle">Gestionar usuarios y roles</text>
+  </g>
+</svg>
+<figcaption>Figura 2. Diagrama de casos de uso del sistema.</figcaption>
+</figure>
+
+<h3 id="s3-1-3">3.1.3 Diagramas arquitectónicos</h3>
+<p>
+  La aplicación sigue el patrón <strong>MTV</strong> de Django (Modelo–Plantilla–Vista): el modelo
+  valida la estructura de los datos, la plantilla describe la presentación y la vista orquesta la
+  petición aplicando la lógica de negocio. La lógica de análisis se concentra en
+  <code>services.py</code> y se reutiliza en el panel, el mapa, la comparación y los reportes.
+</p>
+<div class="layers">
+  <div class="layer"><b>Presentación</b> — Plantillas HTML, CSS, JavaScript · Leaflet, Chart.js, Three.js</div>
+  <div class="layer"><b>Aplicación</b> — Vistas Django, formularios, permisos por rol, servicios de análisis</div>
+  <div class="layer"><b>Dominio</b> — Modelos: Perfil, Zona, Estación, Medición, Meteorología, Umbral</div>
+  <div class="layer"><b>Datos</b> — ORM de Django · Base de datos SQLite</div>
+  <div class="layer"><b>Infraestructura</b> — Nginx (proxy y estáticos) · Gunicorn (WSGI) · systemd</div>
+</div>
+<p>El despliegue físico se resume en la siguiente cadena de componentes:</p>
+<div class="arch">
+  <div class="node">Navegador<br><small>Leaflet · Chart.js · Three.js</small></div>
+  <div class="arrow">→</div>
+  <div class="node">Nginx<br><small>:80</small></div>
+  <div class="arrow">→</div>
+  <div class="node">Gunicorn<br><small>:8000 · 2 workers</small></div>
+  <div class="arrow">→</div>
+  <div class="node">Django 6.1<br><small>Python 3.14</small></div>
+  <div class="arrow">→</div>
+  <div class="node">SQLite<br><small>db.sqlite3</small></div>
+</div>
+<div class="arch-cap">Figura 3. Nginx sirve <code>/static/</code> y actúa como proxy inverso para el resto de rutas.</div>
+
+<h3 id="s3-1-4">3.1.4 Diagrama de flujo</h3>
+<p>
+  El procesamiento del dato sigue un flujo único: la captura —manual o por importación— se valida,
+  se persiste y se clasifica; después se interpola y se agrega para producir las vistas y los
+  reportes. Si la validación falla, el sistema informa los errores y devuelve al usuario a la
+  captura sin abortar el proceso completo.
+</p>
+<figure>
+<svg viewBox="0 0 700 600" xmlns="http://www.w3.org/2000/svg" role="img">
+  <style>
+    .box { fill:#f0fdfa; stroke:#0d9488; stroke-width:1.5; }
+    .dia { fill:#fffbeb; stroke:#d97706; stroke-width:1.5; }
+    .err { fill:#fef2f2; stroke:#dc2626; stroke-width:1.5; }
+    .t   { font: 9.5px "Segoe UI",Arial,sans-serif; fill:#0f172a; text-anchor:middle; }
+    .tb  { font: 700 9.5px "Segoe UI",Arial,sans-serif; fill:#0f172a; text-anchor:middle; }
+    .lbl { font: 700 9px "Segoe UI",Arial,sans-serif; fill:#0d9488; }
+    .ln  { stroke:#0d9488; stroke-width:1.4; fill:none; marker-end:url(#ar); }
+    .lnr { stroke:#dc2626; stroke-width:1.4; fill:none; marker-end:url(#arr); }
+  </style>
+  <defs>
+    <marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#0d9488"/></marker>
+    <marker id="arr" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#dc2626"/></marker>
+  </defs>
+
+  <!-- Inicio -->
+  <rect class="box" x="180" y="20" width="170" height="38" rx="19"/>
+  <text class="tb" x="265" y="43">Inicio</text>
+
+  <!-- Captura -->
+  <rect class="box" x="180" y="88" width="170" height="46" rx="4"/>
+  <text class="t" x="265" y="107">Captura manual o</text>
+  <text class="t" x="265" y="121">importación CSV / Excel</text>
+
+  <!-- Decisión -->
+  <polygon class="dia" points="265,153 370,205 265,257 160,205"/>
+  <text class="t" x="265" y="202">¿Datos</text>
+  <text class="t" x="265" y="216">válidos?</text>
+
+  <!-- Errores -->
+  <rect class="err" x="430" y="175" width="170" height="60" rx="4"/>
+  <text class="t" x="515" y="198">Reportar errores</text>
+  <text class="t" x="515" y="212">fila a fila</text>
+
+  <!-- Guardar -->
+  <rect class="box" x="180" y="290" width="170" height="46" rx="4"/>
+  <text class="t" x="265" y="309">Persistir en la</text>
+  <text class="t" x="265" y="323">base de datos</text>
+
+  <!-- Clasificar -->
+  <rect class="box" x="180" y="355" width="170" height="42" rx="4"/>
+  <text class="t" x="265" y="381">Clasificar por umbrales</text>
+
+  <!-- Interpolar -->
+  <rect class="box" x="180" y="415" width="170" height="42" rx="4"/>
+  <text class="t" x="265" y="441">Interpolar (IDW) y agregar</text>
+
+  <!-- Mostrar -->
+  <rect class="box" x="180" y="475" width="170" height="42" rx="4"/>
+  <text class="t" x="265" y="501">Panel · mapa · reportes</text>
+
+  <!-- Fin -->
+  <rect class="box" x="180" y="535" width="170" height="38" rx="19"/>
+  <text class="tb" x="265" y="558">Fin</text>
+
+  <!-- flechas -->
+  <line class="ln" x1="265" y1="58" x2="265" y2="88"/>
+  <line class="ln" x1="265" y1="134" x2="265" y2="153"/>
+  <line class="ln" x1="370" y1="205" x2="430" y2="205"/>
+  <text class="lbl" x="392" y="198">No</text>
+  <polyline class="lnr" points="515,175 515,111 350,111"/>
+  <text class="lbl" x="470" y="104" fill="#dc2626">corregir</text>
+  <line class="ln" x1="265" y1="257" x2="265" y2="290"/>
+  <text class="lbl" x="272" y="278">Sí</text>
+  <line class="ln" x1="265" y1="336" x2="265" y2="355"/>
+  <line class="ln" x1="265" y1="397" x2="265" y2="415"/>
+  <line class="ln" x1="265" y1="457" x2="265" y2="475"/>
+  <line class="ln" x1="265" y1="517" x2="265" y2="535"/>
+</svg>
+<figcaption>Figura 4. Diagrama de flujo del procesamiento del dato.</figcaption>
+</figure>
+
+<h3 id="s3-1-5">3.1.5 Diagramas de diseño interactivo</h3>
+<p>
+  La interfaz mantiene una navegación lateral consistente y un área de contenido que cambia según el
+  módulo. El panel de control es el punto de entrada y resume el estado de la red en una sola
+  pantalla.
+</p>
+<figure>
+<svg viewBox="0 0 700 400" xmlns="http://www.w3.org/2000/svg" role="img">
+  <style>
+    .wf   { fill:#ffffff; stroke:#94a3b8; stroke-width:1.4; }
+    .wfb  { fill:#f8fafc; stroke:#cbd5e1; stroke-width:1.2; }
+    .wft  { font: 9px "Segoe UI",Arial,sans-serif; fill:#475569; }
+    .wfh  { font: 700 9.5px "Segoe UI",Arial,sans-serif; fill:#0f172a; }
+    .wfa  { fill:#0d9488; }
+  </style>
+  <!-- ventana -->
+  <rect class="wf" x="15" y="15" width="670" height="370" rx="8"/>
+
+  <!-- barra lateral -->
+  <rect class="wfb" x="16" y="16" width="140" height="368" rx="6"/>
+  <rect class="wfa" x="30" y="32" width="112" height="20" rx="3"/>
+  <text x="86" y="46" text-anchor="middle" font-family="Segoe UI" font-size="9" font-weight="700" fill="#ffffff">AireVigía</text>
+  <g class="wft">
+    <text x="28" y="78">▸ Panel</text>
+    <text x="28" y="100">▸ Estaciones</text>
+    <text x="28" y="122">▸ Mediciones</text>
+    <text x="28" y="144">▸ Meteorología</text>
+    <text x="28" y="166">▸ Mapa</text>
+    <text x="28" y="188">▸ Comparar</text>
+    <text x="28" y="210">▸ Reportes</text>
+    <text x="28" y="232">▸ Modelo 3D</text>
+    <text x="28" y="254">▸ Usuarios</text>
+    <text x="28" y="276">▸ Umbrales</text>
+  </g>
+
+  <!-- encabezado -->
+  <rect class="wfb" x="168" y="16" width="516" height="34" rx="6"/>
+  <text class="wfh" x="182" y="38">Panel de control</text>
+  <text class="wft" x="604" y="38">admin ▾</text>
+
+  <!-- tarjetas -->
+  <g>
+    <rect class="wf" x="168" y="62" width="158" height="66" rx="6"/>
+    <text class="wft" x="180" y="80">Promedio PM2.5</text>
+    <text class="wfh" x="180" y="108" font-size="18">18,4</text>
+
+    <rect class="wf" x="338" y="62" width="158" height="66" rx="6"/>
+    <text class="wft" x="350" y="80">Estaciones activas</text>
+    <text class="wfh" x="350" y="108" font-size="18">9 / 10</text>
+
+    <rect class="wf" x="508" y="62" width="176" height="66" rx="6"/>
+    <text class="wft" x="520" y="80">Alertas alto / crítico</text>
+    <text class="wfh" x="520" y="108" font-size="18">2</text>
+  </g>
+
+  <!-- gráfico -->
+  <rect class="wf" x="168" y="140" width="330" height="150" rx="6"/>
+  <text class="wft" x="182" y="158">Tendencia · últimos 14 días</text>
+  <polyline points="185,265 225,240 265,250 305,215 345,230 385,195 425,210 465,180"
+            fill="none" stroke="#0d9488" stroke-width="2"/>
+
+  <!-- tabla -->
+  <rect class="wf" x="510" y="140" width="174" height="150" rx="6"/>
+  <text class="wft" x="522" y="158">Últimas mediciones</text>
+  <line x1="522" y1="168" x2="672" y2="168" stroke="#e2e8f0"/>
+  <line x1="522" y1="188" x2="672" y2="188" stroke="#e2e8f0"/>
+  <line x1="522" y1="208" x2="672" y2="208" stroke="#e2e8f0"/>
+  <line x1="522" y1="228" x2="672" y2="228" stroke="#e2e8f0"/>
+  <line x1="522" y1="248" x2="672" y2="248" stroke="#e2e8f0"/>
+  <line x1="522" y1="268" x2="672" y2="268" stroke="#e2e8f0"/>
+
+  <!-- mapa -->
+  <rect class="wf" x="168" y="302" width="516" height="68" rx="6"/>
+  <text class="wft" x="182" y="320">Mapa de contaminación · IDW + capa de calor</text>
+  <rect class="wfb" x="182" y="328" width="488" height="34" rx="4"/>
+  <text class="wft" x="426" y="349" text-anchor="middle">[ vista previa del mapa ]</text>
+</svg>
+<figcaption>Figura 5. Wireframe del panel de control (diseño interactivo).</figcaption>
+</figure>
+
+<!-- ================= 4. RESULTADOS ================= -->
+<h1 id="s4">4. Resultados</h1>
+<p>
+  El sistema quedó operativo con datos de demostración de 45 días: 4 zonas, 10 estaciones (9
+  activas), 3.231 mediciones y 3.231 observaciones meteorológicas, lo que suma más de 19.000 valores
+  de contaminantes y 12.000 de variables climáticas. Todas las rutas de la aplicación responden con
+  código 200 y los recursos estáticos se sirven correctamente desde Nginx.
+</p>
+<p>
+  Desde el punto de vista funcional, el proyecto cumple los diez requisitos planteados: la misma
+  clasificación alimenta el panel, el mapa, la comparación y los reportes; la interpolación IDW se
+  recalcula en tiempo real sin consumo de servidor; y el control de acceso impide que un usuario de
+  consulta modifique datos. Desde el punto de vista operativo, el despliegue se resuelve con un
+  único script idempotente y dos servicios administrados por systemd.
+</p>
+
+<h2>4.1 Requisitos implementados</h2>
+<table>
+  <thead><tr><th style="width:8%">Código</th><th style="width:34%">Requisito</th><th>Implementación</th></tr></thead>
+  <tbody>
+    <tr><td>RF-01</td><td>Información geográfica</td><td>Zonas con polígonos en JSON y estaciones georreferenciadas.</td></tr>
+    <tr><td>RF-02</td><td>Visualización geoespacial</td><td>Mapa 2D con IDW y capa de calor; modelo 3D del terreno.</td></tr>
+    <tr><td>RF-03</td><td>Registro de contaminantes</td><td>PM2.5, PM10, NO₂, SO₂, CO y O₃ con unidades y validación.</td></tr>
+    <tr><td>RF-04</td><td>Meteorología</td><td>Temperatura, viento y humedad relativa.</td></tr>
+    <tr><td>RF-05</td><td>Mapas de contaminación</td><td>Interpolación IDW por contaminante y fecha.</td></tr>
+    <tr><td>RF-06</td><td>Zonas críticas</td><td>Clasificación por umbrales y alertas.</td></tr>
+    <tr><td>RF-07</td><td>Comparación temporal</td><td>Dos periodos con variación porcentual.</td></tr>
+    <tr><td>RF-08</td><td>Reportes</td><td>Reporte imprimible/PDF y exportación CSV.</td></tr>
+    <tr><td>RF-09</td><td>Usuarios y roles</td><td>Autenticación y permisos por rol.</td></tr>
+    <tr><td>RF-10</td><td>Configuración</td><td>Umbrales editables en todos los módulos.</td></tr>
+  </tbody>
+</table>
+
+<h2>4.2 Niveles de clasificación</h2>
+<table>
+  <thead><tr><th>Nivel</th><th>Color</th><th>Criterio</th></tr></thead>
+  <tbody>
+    <tr><td><span class="badge b-low">Bajo</span></td><td>Verde #16a34a</td><td>valor ≤ límite bajo</td></tr>
+    <tr><td><span class="badge b-mod">Moderado</span></td><td>Amarillo #eab308</td><td>límite bajo &lt; valor ≤ límite moderado</td></tr>
+    <tr><td><span class="badge b-high">Alto</span></td><td>Naranja #f97316</td><td>límite moderado &lt; valor ≤ límite alto</td></tr>
+    <tr><td><span class="badge b-crit">Crítico</span></td><td>Rojo #dc2626</td><td>valor &gt; límite alto</td></tr>
+  </tbody>
+</table>
+
+<h2>4.3 Verificación del despliegue</h2>
+<table>
+  <thead><tr><th>Recurso</th><th>Código</th><th>Tamaño</th></tr></thead>
+  <tbody>
+    <tr><td><code>/login/</code></td><td>200</td><td>5.368 B</td></tr>
+    <tr><td><code>/</code> (panel)</td><td>200</td><td>32.053 B</td></tr>
+    <tr><td><code>/estaciones/</code></td><td>200</td><td>45.993 B</td></tr>
+    <tr><td><code>/mediciones/</code></td><td>200</td><td>54.411 B</td></tr>
+    <tr><td><code>/mapa/</code></td><td>200</td><td>34.507 B</td></tr>
+    <tr><td><code>/comparar/</code></td><td>200</td><td>23.193 B</td></tr>
+    <tr><td><code>/reportes/</code></td><td>200</td><td>29.756 B</td></tr>
+    <tr><td><code>/modelo-3d/</code></td><td>200</td><td>30.371 B</td></tr>
+    <tr><td><code>/api/mapa/</code> (JSON)</td><td>200</td><td>3.000 B</td></tr>
+    <tr><td><code>/static/css/app.css</code></td><td>200</td><td>48.020 B</td></tr>
+  </tbody>
+</table>
+<p>
+  Se verificó además el flujo completo de autenticación por HTTP: obtención del token CSRF, envío de
+  credenciales, creación de sesión y acceso a las páginas protegidas. Resultado: <strong>24 de 24
+  rutas con respuesta 200</strong> y sin excepciones registradas.
+</p>
+
+<!-- ================= 5. CONCLUSIONES ================= -->
+<h1 id="s5">5. Conclusiones y recomendaciones</h1>
+
+<h2 id="s5-1">5.1 Conclusiones</h2>
+<ol>
+  <li>Un framework maduro como Django permite construir en un solo proyecto la captura validada, el
+      análisis y la publicación por roles, sin fragmentar la información en hojas de cálculo.</li>
+  <li>Centralizar la lógica de clasificación en un módulo de servicios garantiza coherencia entre
+      panel, mapas, alertas y reportes, y reduce el costo de mantenimiento.</li>
+  <li>La interpolación IDW ejecutada en el navegador demuestra que es posible ofrecer análisis
+      geoespacial interactivo sin infraestructura especializada ni licencias.</li>
+  <li>La incorporación de librerías locales (Leaflet, Chart.js, Three.js) hace que la aplicación
+      dependa únicamente de las teselas del mapa base, lo que simplifica el despliegue y mejora la
+      privacidad.</li>
+  <li>El despliegue con Nginx, Gunicorn y systemd sobre una instancia de bajo costo resulta
+      suficiente para el volumen del proyecto y reproducible mediante un script idempotente.</li>
+  <li>El ejercicio evidencia la importancia de los detalles de infraestructura —permisos del
+      directorio personal, variables de entorno, cabecera <code>Host</code>— que no aparecen en el
+      desarrollo local pero condicionan el funcionamiento en producción.</li>
+</ol>
+
+<h2 id="s5-2">5.2 Recomendaciones</h2>
+<ul>
+  <li>Migrar a PostgreSQL con PostGIS para consultas espaciales nativas y mayor concurrencia.</li>
+  <li>Exponer una API REST con Django REST Framework y separar el cliente en una aplicación con
+      estado reactivo.</li>
+  <li>Integrar fuentes reales: API de calidad del aire, sensores de bajo costo y estaciones
+      oficiales.</li>
+  <li>Implementar pruebas automatizadas de modelos, vistas y permisos, y un flujo de integración
+      continua.</li>
+  <li>Añadir HTTPS con dominio propio, compresión y caché de respuestas.</li>
+  <li>Incorporar series de tiempo con pronóstico y detección de episodios.</li>
+  <li>Mejorar la accesibilidad (WCAG 2.1) y la experiencia en dispositivos móviles.</li>
+</ul>
+
+<!-- ================= 6. ANEXOS ================= -->
+<h1 id="s6">6. Anexos</h1>
+
+<h2>A. Estructura del proyecto</h2>
+<pre><code>monitor_aire/
+├── config/                  # Configuración de Django y rutas raíz
+├── monitoreo/
+│   ├── management/commands/ # seed_demo (datos de demostración)
+│   ├── migrations/          # Esquema de base de datos
+│   ├── templatetags/        # Filtros e íconos para plantillas
+│   ├── constants.py         # Contaminantes, niveles y roles
+│   ├── forms.py             # Formularios y validaciones
+│   ├── models.py            # Perfil, Zona, Estación, Medición, Meteorología, Umbral
+│   ├── services.py          # Clasificación, estadísticas y series
+│   └── views.py             # Vistas, permisos, importación y API del mapa
+├── templates/               # Plantillas HTML
+├── static/
+│   ├── css/app.css
+│   ├── js/app.js
+│   └── vendor/              # Leaflet, Chart.js, Three.js, Leaflet.draw
+├── deploy/                  # Scripts de aprovisionamiento y verificación
+├── docs/                    # Guiones, checklist y reportes
+├── iniciar.bat
+├── manage.py
+└── requirements.txt</code></pre>
+
+<h2>B. Usuarios de demostración</h2>
+<table>
+  <thead><tr><th>Usuario</th><th>Contraseña</th><th>Rol</th></tr></thead>
+  <tbody>
+    <tr><td><code>admin</code></td><td><code>admin123</code></td><td>Administrador</td></tr>
+    <tr><td><code>tecnico</code></td><td><code>tecnico123</code></td><td>Técnico ambiental</td></tr>
+    <tr><td><code>analista</code></td><td><code>analista123</code></td><td>Analista ambiental</td></tr>
+    <tr><td><code>consulta</code></td><td><code>consulta123</code></td><td>Usuario de consulta</td></tr>
+  </tbody>
+</table>
+
+<h2>C. Comandos de operación</h2>
+<pre><code># Desarrollo local
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe manage.py migrate
+.venv\Scripts\python.exe manage.py seed_demo
+.venv\Scripts\python.exe manage.py runserver
+
+# Producción (servidor)
+sudo systemctl status monitor-aire nginx
+sudo systemctl restart monitor-aire
+sudo journalctl -u monitor-aire -n 50
+sudo nginx -t</code></pre>
+
+<h2>D. Enlaces de la entrega</h2>
+<table>
+  <thead><tr><th style="width:26%">Recurso</th><th>Enlace</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Link de despliegue</strong></td>
+        <td><a href="http://52.22.46.176/login/">http://52.22.46.176/login/</a> · <code>admin</code> / <code>admin123</code></td></tr>
+    <tr><td><strong>Repositorio Git</strong></td>
+        <td><a href="https://github.com/Xanchi12/AireVig-a">https://github.com/Xanchi12/AireVig-a</a></td></tr>
+    <tr><td><strong>Video técnico</strong></td>
+        <td><a href="https://drive.google.com/file/d/1-f1gkrTzM0u4-afTRNq7QvD3t5D1x7Nh/view">https://drive.google.com/file/d/1-f1gkrTzM0u4-afTRNq7QvD3t5D1x7Nh/view</a></td></tr>
+    <tr><td><strong>Video de presentación</strong></td>
+        <td><a href="https://drive.google.com/file/d/1erDUrd5Z6ojkedhXomojpqPowriN8NVr/view">https://drive.google.com/file/d/1erDUrd5Z6ojkedhXomojpqPowriN8NVr/view</a></td></tr>
+  </tbody>
+</table>
+
+<h2>E. Referencias</h2>
+<ul style="font-size:9.3pt">
+  <li>Django Software Foundation. <em>Django Documentation</em> (versión 6.1). https://docs.djangoproject.com</li>
+  <li>Organización Mundial de la Salud. <em>WHO global air quality guidelines</em>. Ginebra, 2021.</li>
+  <li>Shepard, D. (1968). «A two-dimensional interpolation function for irregularly-spaced data».
+      <em>Proceedings of the 23rd ACM National Conference</em>, pp. 517–524.</li>
+  <li>Instituto de Hidrología, Meteorología y Estudios Ambientales (IDEAM). <em>Informe del estado
+      de la calidad del aire en Colombia</em>.</li>
+  <li>U.S. Environmental Protection Agency. <em>Air Quality Index (AQI) — Technical Assistance
+      Document</em>.</li>
+  <li>Leaflet. <em>Leaflet Documentation</em>. https://leafletjs.com</li>
+  <li>Chart.js. <em>Chart.js Documentation</em>. https://www.chartjs.org</li>
+  <li>Three.js. <em>Three.js Documentation</em>. https://threejs.org</li>
+  <li>OpenStreetMap Foundation. <em>Tile usage policy</em>. https://wiki.openstreetmap.org</li>
+</ul>
+
+<div class="note">
+  <strong>Nota sobre los datos.</strong> Las mediciones incluidas en el sistema son simuladas y
+  tienen fines exclusivamente demostrativos. No representan mediciones oficiales de ninguna
+  autoridad ambiental ni deben usarse para tomar decisiones sobre salud pública.
+</div>
+
+<footer>
+  AireVigía · Reporte de práctica · Ingeniería en Software · Universidad Politécnica de Chiapas<br>
+  Mapas: © OpenStreetMap contributors
+</footer>
+
+</body>
+</html>
