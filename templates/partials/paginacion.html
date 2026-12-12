@@ -1,0 +1,23 @@
+{% load monitoreo_tags %}
+<div class="pagination">
+  <span>Mostrando {{ pagina_obj.start_index }}–{{ pagina_obj.end_index }} de {{ pagina_obj.paginator.count }} registros</span>
+  <div class="pagination-links">
+    {% if pagina_obj.has_previous %}
+    <a href="?page={{ pagina_obj.previous_page_number }}{% if querystring %}&{{ querystring }}{% endif %}" aria-label="Anterior">{% icono "left" %}</a>
+    {% else %}<span class="disabled">{% icono "left" %}</span>{% endif %}
+
+    {% for num in pagina_obj.paginator.page_range %}
+      {% if num == 1 or num == pagina_obj.paginator.num_pages or num >= pagina_obj.number|add:"-2" and num <= pagina_obj.number|add:"2" %}
+        {% if num == pagina_obj.number %}
+        <span class="actual">{{ num }}</span>
+        {% else %}
+        <a href="?page={{ num }}{% if querystring %}&{{ querystring }}{% endif %}">{{ num }}</a>
+        {% endif %}
+      {% endif %}
+    {% endfor %}
+
+    {% if pagina_obj.has_next %}
+    <a href="?page={{ pagina_obj.next_page_number }}{% if querystring %}&{{ querystring }}{% endif %}" aria-label="Siguiente">{% icono "right" %}</a>
+    {% else %}<span class="disabled">{% icono "right" %}</span>{% endif %}
+  </div>
+</div>

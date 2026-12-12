@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% load static monitoreo_tags %}
+
+{% block content %}
+<div class="page-head no-print">
+  <div>
+    <p class="eyebrow">Documentos y resultados</p>
+    <h2>Generación de reportes</h2>
+    <p>Genera reportes por contaminante o por estación. Puedes imprimirlos o guardarlos como PDF desde el navegador, y descargar los datos en CSV.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-outline" href="{% url 'reporte_csv' %}?tipo={{ tipo }}&contaminante={{ contaminante }}&desde={{ desde|date:'Y-m-d' }}&hasta={{ hasta|date:'Y-m-d' }}{% if estacion %}&estacion={{ estacion.pk }}{% endif %}">{% icono "download" %} Descargar CSV</a>
+    <button class="btn btn-primary" type="button" onclick="window.print()">{% icono "printer" %} Imprimir / PDF</button>
+  </div>
+</div>
+
+<div class="filter-bar no-print">
+  <form class="filter-form" method="get">
+    <div class="field field-sm">
+      <label for="tipo">Tipo de reporte</label>
+      <select class="form-select" name="tipo" id="tipo">
+        <option value="contaminante" {% if tipo == "contaminante" %}selected{% endif %}>Por contaminante</option>
+        <option value="estacion" {% if tipo == "estacion" %}selected{% endif %}>Por estación</option>
+      </select>
+    </div>
+    <div class="field field-sm">
+      <label for="contaminante">Contaminante</label>
+      <select class="form-select" name="contaminante" id="contaminante">
+        {% for clave, meta in contaminantes.items %}
+        <option value="{{ clave }}" {% if clave == contaminante %}selected{% endif %}>{{ meta.nombre }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field field-auto" style="flex:1 1 190px">
+      <label for="estacion">Estación (reporte por estación)</label>
+      <select class="form-select" name="estacion" id="estacion">
+        {% for est in estaciones %}
+        <option value="{{ est.pk }}" {% if estacion and est.pk == estacion.pk %}selected{% endif %}>{{ est.codigo }} · {{ est.nombre }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field field-sm">
+      <label for="desde">Desde</label>
+      <input class="form-control" type="date" name="desde" id="desde" value="{{ desde|date:'Y-m-d' }}">
+    </div>
+    <div class="field field-sm">
+      <label for="hasta">Hasta</label>
+      <input class="form-control" type="date" name="hasta" id="hasta" value="{{ hasta|date:'Y-m-d' }}">
+    </div>
+    <div class="field field-auto">
+      <label>&nbsp;</label>
+      <button class="btn btn-primary" type="submit">{% icono "report" %} Generar</button>
+    </div>
+  </form>
+</div>
+
+<article class="report-sheet">
+  <header class="report-head">
+    <div class="report-brand">
+      <span class="brand-mark">{% icono "wind" %}</span>
+      <div>
+        <strong>AireVigía</strong>
+        <small>Sistema de monitoreo de contaminación del aire</small>
+      </div>
+    </div>
+    <div class="report-meta">
+      <strong>Reporte {{ generado|date:"Y" }}-{{ generado|date:"md" }}-{{ generado|date:"His" }}</strong><br>
+      Generado: {{ generado|date:"d \d\e F \d\e Y, H:i" }}<br>
+      Responsable: {{ user.get_full_name|default:user.username }}
+    </div>
+  </header>
+
+  <h1 class="report-title">
+    {% if tipo == "estacion" %}Reporte por estación · {{ estacion.nombre }}{% else %}Reporte de concentraciones · {{ meta_contaminante.nombre }}{% endif %}
+  </h1>
+  <p class="report-sub">
+    Periodo analizado: {{ desde|date:"d \d\e F \d\e Y" }} al {{ hasta|date:"d \d\e F \d\e Y" }}
+    · Contaminante: {{ meta_contaminante.nombre_largo }} ({{ meta_contaminante.unidad }})
+    {% if tipo == "estacion" and estacion %}· Estación: {{ estacion.codigo }} — {{ estacion.nombre }}{% endif %}
+  </p>
+
+  <div class="report-kpis">
+    <div class="report-kpi"><span>Promedio</span><strong>{{ stats.promedio|fvalor:contaminante }}</strong> <small>{{ meta_contaminante.unidad }}</small></div>
+    <div class="report-kpi"><span>Máximo</span><strong>{{ stats.maximo|fvalor:contaminante }}</strong> <small>{{ meta_contaminante.unidad }}</small></div>
+    <div class="report-kpi"><span>Mínimo</span><strong>{{ stats.minimo|fvalor:contaminante }}</strong> <small>{{ meta_contaminante.unidad }}</small></div>
+    <div class="report-kpi"><span>Registros válidos</span><strong>{{ stats.registros }}</strong></div>
+  </div>
+
+  <div class="report-section">
+    <h3>Distribución por nivel de calidad del aire</h3>
+    <div class="distribution-bar">
+      {% for fila in distribucion %}{% if fila.total %}<span style="width:{{ fila.porcentaje }}%;background:{{ fila.color }}" title="{{ fila.etiqueta }}: {{ fila.porcentaje }}%"></span>{% endif %}{% endfor %}
+    </div>
+    <div class="distribution-legend">
+      {% for fila in distribucion %}{% if fila.total %}<span><i style="background:{{ fila.color }}"></i> {{ fila.etiqueta }}: {{ fila.total }} ({{ fila.porcentaje }} %)</span>{% endif %}{% endfor %}
+    </div>
+    <p class="text-xs text-muted mt-1">Nivel promedio del periodo: <strong style="color:{{ nivel_promedio.color }}">{{ nivel_promedio.etiqueta }}</strong>.</p>
+  </div>
+
+  {% if tipo == "contaminante" %}
+  <div class="report-section">
+    <h3>Promedio por estación de monitoreo</h3>
+    <table class="table">
+      <thead><tr><th>Estación</th><th>Código</th><th class="num">Promedio ({{ meta_contaminante.unidad }})</th><th class="num">Registros</th><th>Nivel</th></tr></thead>
+      <tbody>
+        {% for fila in por_estacion %}
+        <tr>
+          <td>{{ fila.nombre }}</td>
+          <td class="code">{{ fila.codigo }}</td>
+          <td class="num"><strong>{{ fila.promedio|fvalor:contaminante }}</strong></td>
+          <td class="num">{{ fila.registros }}</td>
+          <td><span class="badge badge-nivel" style="background:{{ fila.nivel.color }}1f;color:{{ fila.nivel.color }};border-color:{{ fila.nivel.color }}55">{{ fila.nivel.etiqueta }}</span></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5">No hay datos en el periodo seleccionado.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  <div class="report-section">
+    <h3>Detalle diario</h3>
+    <table class="table">
+      <thead><tr><th>Fecha</th><th class="num">Promedio</th><th class="num">Mínimo</th><th class="num">Máximo</th><th class="num">Registros</th><th>Nivel</th></tr></thead>
+      <tbody>
+        {% for fila in filas_diarias %}
+        <tr>
+          <td>{{ fila.dia|date:"d/m/Y" }}</td>
+          <td class="num"><strong>{{ fila.promedio|fvalor:contaminante }}</strong></td>
+          <td class="num">{{ fila.minimo|fvalor:contaminante }}</td>
+          <td class="num">{{ fila.maximo|fvalor:contaminante }}</td>
+          <td class="num">{{ fila.registros }}</td>
+          <td><span class="badge badge-nivel" style="background:{{ fila.nivel.color }}1f;color:{{ fila.nivel.color }};border-color:{{ fila.nivel.color }}55">{{ fila.nivel.etiqueta }}</span></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6">No hay mediciones en el periodo seleccionado.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="report-section">
+    <h3>Notas metodológicas</h3>
+    <p class="text-sm text-muted">
+      Los valores corresponden a mediciones registradas por las estaciones de la red. Los promedios se calculan con los registros válidos del periodo y no incluyen valores nulos. La clasificación por niveles utiliza los umbrales configurables definidos en el sistema. Los mapas de contaminación asociados a este reporte son estimaciones espaciales y deben interpretarse como apoyo al análisis, no como mediciones directas.
+    </p>
+  </div>
+
+  <div class="signature">
+    <div>Elaborado por · {{ user.get_full_name|default:user.username }}</div>
+    <div>Revisado por · Coordinación ambiental</div>
+  </div>
+
+  <footer class="report-footer">
+    <span>AireVigía · Reporte generado automáticamente</span>
+    <span>{{ generado|date:"d/m/Y H:i" }}</span>
+  </footer>
+</article>
+{% endblock %}

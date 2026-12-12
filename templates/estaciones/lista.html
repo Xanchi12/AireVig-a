@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% load static monitoreo_tags %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Red de monitoreo</p>
+    <h2>Estaciones de monitoreo</h2>
+    <p>Administra la ubicación, elevación y estado de cada estación. Cada estación agrupa mediciones de contaminantes y variables meteorológicas.</p>
+  </div>
+  <div class="page-actions">
+    {% if es_admin %}
+    <a class="btn btn-outline" href="{% url 'importar' %}">{% icono "upload" %} Importar</a>
+    <a class="btn btn-primary" href="{% url 'estacion_crear' %}">{% icono "plus" %} Nueva estación</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid grid-4 mb-2">
+  <div class="stat-card">
+    <div class="stat-top"><span class="stat-label">Estaciones registradas</span><span class="stat-icon tone-teal">{% icono "stations" %}</span></div>
+    <div class="stat-value">{{ total_estaciones }}</div>
+    <div class="stat-note">En {{ zonas|length }} zonas de estudio</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top"><span class="stat-label">Estaciones activas</span><span class="stat-icon tone-blue">{% icono "activity" %}</span></div>
+    <div class="stat-value">{{ total_activas }}<small>en operación</small></div>
+    <div class="stat-note">Publican datos en mapas y reportes</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top"><span class="stat-label">Alertas PM2.5</span><span class="stat-icon tone-red">{% icono "alert" %}</span></div>
+    <div class="stat-value">{{ total_alertas }}</div>
+    <div class="stat-note">Estaciones en nivel alto o crítico</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top"><span class="stat-label">Cobertura de la red</span><span class="stat-icon tone-violet">{% icono "pin" %}</span></div>
+    <div class="stat-value">100<small>%</small></div>
+    <div class="stat-note">Estaciones georreferenciadas</div>
+  </div>
+</div>
+
+<div class="filter-bar">
+  <form class="filter-form" method="get">
+    <div class="field field-auto" style="flex:1 1 230px">
+      <label for="q">Buscar</label>
+      <div class="input-icon">{% icono "search" %}<input class="form-control" type="search" id="q" name="q" value="{{ filtros.q }}" placeholder="Nombre o código de estación"></div>
+    </div>
+    <div class="field field-sm">
+      <label for="zona">Zona</label>
+      <select class="form-select" name="zona" id="zona">
+        <option value="">Todas las zonas</option>
+        {% for zona in zonas %}<option value="{{ zona.pk }}" {% if filtros.zona == zona.pk|stringformat:"s" %}selected{% endif %}>{{ zona.nombre }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field field-sm">
+      <label for="estado">Estado</label>
+      <select class="form-select" name="estado" id="estado">
+        <option value="">Todas</option>
+        <option value="activa" {% if filtros.estado == "activa" %}selected{% endif %}>Activas</option>
+        <option value="inactiva" {% if filtros.estado == "inactiva" %}selected{% endif %}>Inactivas</option>
+      </select>
+    </div>
+    <div class="field field-auto">
+      <label>&nbsp;</label>
+      <div class="row">
+        <button class="btn btn-primary" type="submit">{% icono "filter" %} Filtrar</button>
+        <a class="btn btn-ghost" href="{% url 'estaciones' %}">Limpiar</a>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="grid" style="grid-template-columns:minmax(0,1.65fr) minmax(300px,.75fr)">
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h3 class="card-title">Listado de estaciones</h3>
+        <p class="card-sub">{{ filas|length }} resultado{{ filas|length|pluralize:"s" }} · Último valor de PM2.5</p>
+      </div>
+      <span class="chip">{% icono "activity" %} Datos en vivo</span>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Estación</th>
+            <th>Zona</th>
+            <th>Ubicación</th>
+            <th>Última medición</th>
+            <th class="num">PM2.5</th>
+            <th>Estado</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for fila in filas %}
+          <tr>
+            <td>
+              <div class="estacion-cell">
+                <span class="dot" style="background:{{ fila.niveles.pm25.color }}"></span>
+                <div>
+                  <strong><a href="{% url 'estacion_detalle' fila.estacion.pk %}" style="color:inherit">{{ fila.estacion.nombre }}</a></strong>
+                  <small>{{ fila.estacion.codigo }}</small>
+                </div>
+              </div>
+            </td>
+            <td>{% if fila.estacion.zona %}<span class="chip"><span class="dot" style="background:{{ fila.estacion.zona.color }}"></span>{{ fila.estacion.zona.nombre }}</span>{% else %}<span class="text-muted">Sin zona</span>{% endif %}</td>
+            <td>
+              <span class="text-sm">{{ fila.estacion.latitud|fnumero:4 }}, {{ fila.estacion.longitud|fnumero:4 }}</span><br>
+              <small class="text-muted">{{ fila.estacion.elevacion|fnumero:0 }} m s. n. m.</small>
+            </td>
+            <td>
+              {% if fila.ultima %}
+              <span class="text-sm">{{ fila.ultima.fecha_hora|date:"d M Y" }}</span><br>
+              <small class="text-muted">{{ fila.ultima.fecha_hora|date:"H:i" }}</small>
+              {% else %}<span class="text-muted">Sin datos</span>{% endif %}
+            </td>
+            <td class="num">
+              {% if fila.ultima %}
+              <span class="badge badge-nivel" style="background:{{ fila.niveles.pm25.color }}1f;color:{{ fila.niveles.pm25.color }};border-color:{{ fila.niveles.pm25.color }}55">{{ fila.ultima.pm25|fvalor:"pm25" }}</span>
+              {% else %}—{% endif %}
+            </td>
+            <td>
+              {% if fila.estacion.activa %}<span class="badge badge-status"><span class="dot" style="background:#16a34a"></span>Activa</span>
+              {% else %}<span class="badge badge-status off"><span class="dot"></span>Inactiva</span>{% endif %}
+            </td>
+            <td class="acciones">
+              <a class="icon-btn" href="{% url 'estacion_detalle' fila.estacion.pk %}" title="Ver detalle">{% icono "eye" %}</a>
+              {% if es_admin %}
+              <a class="icon-btn" href="{% url 'estacion_editar' fila.estacion.pk %}" title="Editar">{% icono "edit" %}</a>
+              <form method="post" action="{% url 'estacion_estado' fila.estacion.pk %}" style="display:inline" data-confirm="¿Cambiar el estado de {{ fila.estacion.nombre }}?">
+                {% csrf_token %}
+                <button class="icon-btn" type="submit" title="{% if fila.estacion.activa %}Desactivar{% else %}Activar{% endif %}">{% if fila.estacion.activa %}{% icono "x" %}{% else %}{% icono "check" %}{% endif %}</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="7"><div class="empty">{% icono "stations" %}<strong>No se encontraron estaciones</strong><p>Ajusta los filtros o registra una nueva estación.</p></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Distribución de la red</h3>
+          <p class="card-sub">Estaciones activas sobre el mapa</p>
+        </div>
+        <a class="btn btn-ghost btn-sm" href="{% url 'mapa' %}">Ampliar</a>
+      </div>
+      <div id="mapaEstaciones" class="mini-map" style="height:330px"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Zonas de estudio</h3>
+          <p class="card-sub">Agrupación territorial de estaciones</p>
+        </div>
+        <a class="btn btn-ghost btn-sm" href="{% url 'zonas' %}">Gestionar</a>
+      </div>
+      <div class="card-body">
+        <div class="zone-list">
+          {% for zona in zonas %}
+          <div class="zone-card" style="padding:10px 12px">
+            <span class="zone-swatch" style="background:{{ zona.color }};height:34px"></span>
+            <div>
+              <strong>{{ zona.nombre }}</strong>
+              <small>{{ zona.estaciones.count }} estaciones</small>
+            </div>
+            <span class="badge badge-soft">{{ zona.estaciones.count }}</span>
+          </div>
+          {% empty %}
+          <p class="text-sm text-muted">Aún no hay zonas registradas.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{{ estaciones_json|json_script:"estaciones-datos" }}
+{{ umbrales_json|json_script:"umbrales-datos" }}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const estaciones = JSON.parse(document.getElementById("estaciones-datos").textContent);
+    const umbrales = JSON.parse(document.getElementById("umbrales-datos").textContent);
+    const meta = { nombre: "PM2.5", unidad: "µg/m³", decimales: 1 };
+    const mapa = Aire.mapa("mapaEstaciones", { zoom: 11, zoomControl: false });
+    const capa = L.featureGroup().addTo(mapa);
+    estaciones.forEach(function (fila) {
+      Aire.marcadorCompacto(fila, meta, umbrales.pm25)
+        .bindPopup(Aire.popupEstacion(fila, meta, umbrales.pm25))
+        .addTo(capa);
+    });
+    if (capa.getLayers().length) mapa.fitBounds(capa.getBounds().pad(0.15));
+  })();
+</script>
+{% endblock %}

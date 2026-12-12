@@ -1,0 +1,419 @@
+{% extends "base.html" %}
+{% load static monitoreo_tags %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Visualización 3D</p>
+    <h2>Modelo tridimensional del terreno</h2>
+    <p>Representación del relieve construida a partir de las elevaciones de las estaciones. Explora la zona, ajusta la exageración vertical y colorea el terreno según la contaminación.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-outline" href="{% url 'mapa' %}">{% icono "map" %} Ver mapa 2D</a>
+  </div>
+</div>
+
+<div class="terrain-layout">
+  <div class="terrain-card">
+    <canvas id="terreno3d" class="terrain-canvas"></canvas>
+    <div class="terrain-overlay">
+      <div class="terrain-hud">
+        <strong>Relieve interpolado</strong>
+        {{ total_estaciones }} estaciones · Bogotá D.C.
+      </div>
+      <div class="terrain-legend" id="leyendaTerreno">
+        <span id="leyendaTitulo">Elevación (m s. n. m.)</span>
+        <div class="bar"></div>
+        <div style="display:flex;justify-content:space-between;gap:12px"><span id="leyendaMin">—</span><span id="leyendaMax">—</span></div>
+      </div>
+    </div>
+    <div class="terrain-tooltip" id="tooltipTerreno"></div>
+  </div>
+
+  <aside class="stack">
+    <div class="card terrain-controls">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Controles</h3>
+          <p class="card-sub">Personaliza la visualización</p>
+        </div>
+        <span class="stat-icon tone-teal" style="width:34px;height:34px">{% icono "cube" %}</span>
+      </div>
+      <div class="card-body">
+        <div class="field">
+          <label>Color del terreno</label>
+          <div class="segmented" id="selectorColor" style="width:100%">
+            <button type="button" class="activo" data-modo="elevacion" style="flex:1">Elevación</button>
+            <button type="button" data-modo="contaminacion" style="flex:1">PM2.5</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="exageracion">Exageración vertical</label>
+          <div class="range-row">
+            <input type="range" id="exageracion" min="0.4" max="2.8" step="0.1" value="1.4">
+            <span class="range-value" id="valorExageracion">1,4×</span>
+          </div>
+        </div>
+        <div class="switch-row">
+          <span>Mostrar estaciones</span>
+          <label class="switch"><input type="checkbox" id="togglePines" checked><i></i></label>
+        </div>
+        <div class="switch-row">
+          <span>Malla del terreno</span>
+          <label class="switch"><input type="checkbox" id="toggleMalla"><i></i></label>
+        </div>
+        <button class="btn btn-outline btn-block mt-2" type="button" id="btnReset">{% icono "refresh" %} Restablecer vista</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Resumen del relieve</h3>
+          <p class="card-sub">Datos de las estaciones activas</p>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="map-stats">
+          <div class="map-stat"><span>Cota mínima</span><strong id="cotaMin">—</strong><small>m s. n. m.</small></div>
+          <div class="map-stat"><span>Cota máxima</span><strong id="cotaMax">—</strong><small>m s. n. m.</small></div>
+          <div class="map-stat"><span>Estación más alta</span><strong id="estacionAlta" style="font-size:12px">—</strong><small>según elevación</small></div>
+          <div class="map-stat"><span>PM2.5 promedio</span><strong id="pmPromedio">—</strong><small>µg/m³</small></div>
+        </div>
+        <div class="map-note mt-2">
+          {% icono "info" %}
+          <span>El relieve es un <strong>DEM demostrativo</strong> generado por interpolación de las elevaciones de las estaciones. En un entorno real se puede reemplazar por un modelo digital de elevación (DEM) de mayor resolución.</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+{{ estaciones_json|json_script:"estaciones-datos" }}
+{{ umbrales_json|json_script:"umbrales-datos" }}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'vendor/three.min.js' %}"></script>
+<script src="{% static 'vendor/OrbitControls.js' %}"></script>
+<script>
+  (function () {
+    const contenedor = document.getElementById("terreno3d");
+    const tooltip = document.getElementById("tooltipTerreno");
+    const estaciones = JSON.parse(document.getElementById("estaciones-datos").textContent);
+    const umbrales = JSON.parse(document.getElementById("umbrales-datos").textContent);
+    const umbralPm = umbrales.pm25 || { bajo: 15, medio: 35, alto: 55 };
+
+    if (!window.THREE) {
+      contenedor.insertAdjacentHTML("afterend", '<div class="empty" style="color:#cdeae5"><strong>No se pudo cargar el visor 3D</strong><p>Verifica tu navegador.</p></div>');
+      return;
+    }
+
+    const ancho = contenedor.clientWidth;
+    const alto = contenedor.clientHeight;
+    const escena = new THREE.Scene();
+    escena.background = new THREE.Color(0x081b20);
+    escena.fog = new THREE.Fog(0x081b20, 18, 36);
+
+    const camara = new THREE.PerspectiveCamera(42, ancho / alto, 0.1, 100);
+    camara.position.set(8.5, 7.5, 10.5);
+
+    const renderer = new THREE.WebGLRenderer({ canvas: contenedor, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(ancho, alto, false);
+    renderer.outputEncoding = THREE.sRGBEncoding;
+
+    const controles = new THREE.OrbitControls(camara, renderer.domElement);
+    controles.enableDamping = true;
+    controles.dampingFactor = 0.08;
+    controles.minDistance = 4;
+    controles.maxDistance = 30;
+    controles.maxPolarAngle = Math.PI / 2.05;
+    controles.target.set(0, 0.6, 0);
+
+    escena.add(new THREE.HemisphereLight(0xd9fffb, 0x0c2f2d, 0.9));
+    const luz = new THREE.DirectionalLight(0xffffff, 0.85);
+    luz.position.set(8, 14, 6);
+    escena.add(luz);
+    const luz2 = new THREE.DirectionalLight(0x5eead4, 0.25);
+    luz2.position.set(-10, 6, -8);
+    escena.add(luz2);
+
+    const grupo = new THREE.Group();
+    escena.add(grupo);
+    const grupoPines = new THREE.Group();
+    escena.add(grupoPines);
+
+    const lats = estaciones.map(function (e) { return e.latitud; });
+    const lngs = estaciones.map(function (e) { return e.longitud; });
+    const elevaciones = estaciones.map(function (e) { return e.elevacion; });
+    const centroLat = (Math.min.apply(null, lats) + Math.max.apply(null, lats)) / 2;
+    const centroLng = (Math.min.apply(null, lngs) + Math.max.apply(null, lngs)) / 2;
+    const latSpan = Math.max(0.01, Math.max.apply(null, lats) - Math.min.apply(null, lats));
+    const lngSpan = Math.max(0.01, Math.max.apply(null, lngs) - Math.min.apply(null, lngs));
+    const cosLat = Math.cos(centroLat * Math.PI / 180);
+    const anchoGeo = lngSpan * cosLat;
+    const profundidadGeo = latSpan;
+    const escalaX = 10 / anchoGeo;
+    const escalaZ = 10 / profundidadGeo;
+    const escala = Math.min(escalaX, escalaZ);
+    const anchoMundo = anchoGeo * escala;
+    const profundoMundo = profundidadGeo * escala;
+
+    const cotaMin = Math.min.apply(null, elevaciones);
+    const cotaMax = Math.max.apply(null, elevaciones);
+    const rangoCota = Math.max(1, cotaMax - cotaMin);
+    document.getElementById("cotaMin").textContent = Aire.format(cotaMin, 0);
+    document.getElementById("cotaMax").textContent = Aire.format(cotaMax, 0);
+    document.getElementById("leyendaMin").textContent = Aire.format(cotaMin, 0) + " m";
+    document.getElementById("leyendaMax").textContent = Aire.format(cotaMax, 0) + " m";
+    const alta = estaciones.slice().sort(function (a, b) { return b.elevacion - a.elevacion; })[0];
+    document.getElementById("estacionAlta").textContent = alta ? alta.nombre : "—";
+    const conPm = estaciones.filter(function (e) { return e.pm25 !== null && e.pm25 !== undefined; });
+    if (conPm.length) {
+      document.getElementById("pmPromedio").textContent = Aire.format(conPm.reduce(function (a, b) { return a + b.pm25; }, 0) / conPm.length, 1);
+    }
+
+    function idw(lat, lng, campo, potencia) {
+      let num = 0;
+      let den = 0;
+      for (let i = 0; i < estaciones.length; i++) {
+        const est = estaciones[i];
+        if (est[campo] === null || est[campo] === undefined) continue;
+        const dLat = lat - est.latitud;
+        const dLng = (lng - est.longitud) * cosLat;
+        const d2 = dLat * dLat + dLng * dLng;
+        if (d2 < 1e-12) return est[campo];
+        const peso = 1 / Math.pow(d2, potencia / 2);
+        num += peso * est[campo];
+        den += peso;
+      }
+      return den ? num / den : 0;
+    }
+
+    function colorElevacion(t) {
+      const paradas = [
+        [0, 0x0f766e],
+        [0.25, 0x2dd4bf],
+        [0.5, 0xa3e635],
+        [0.68, 0xfbbf24],
+        [0.85, 0xf97316],
+        [1, 0xf1f5f4],
+      ];
+      for (let i = 0; i < paradas.length - 1; i++) {
+        if (t <= paradas[i + 1][0]) {
+          const f = (t - paradas[i][0]) / (paradas[i + 1][0] - paradas[i][0]);
+          const a = new THREE.Color(paradas[i][1]);
+          const b = new THREE.Color(paradas[i + 1][1]);
+          return a.lerp(b, Math.max(0, Math.min(1, f)));
+        }
+      }
+      return new THREE.Color(paradas[paradas.length - 1][1]);
+    }
+
+    function colorContaminacion(valor) {
+      if (valor === null || valor === undefined) return new THREE.Color(0x64748b);
+      if (valor <= umbralPm.bajo) return new THREE.Color(0x16a34a);
+      if (valor <= umbralPm.medio) return new THREE.Color(0xeab308);
+      if (valor <= umbralPm.alto) return new THREE.Color(0xf97316);
+      return new THREE.Color(0xdc2626);
+    }
+
+    const SEGMENTOS = 86;
+    const minLat = Math.min.apply(null, lats) - 0.12 * latSpan;
+    const maxLat = Math.max.apply(null, lats) + 0.12 * latSpan;
+    const minLng = Math.min.apply(null, lngs) - 0.12 * lngSpan;
+    const maxLng = Math.max.apply(null, lngs) + 0.12 * lngSpan;
+    const anchoTotal = (maxLng - minLng) * cosLat * escala;
+    const profundoTotal = (maxLat - minLat) * escala;
+
+    const posiciones = [];
+    const colores = [];
+    const indices = [];
+    const alturas = [];
+    const valoresPm = [];
+    const baseY = 1.8;
+
+    for (let iz = 0; iz <= SEGMENTOS; iz++) {
+      const lat = maxLat - (iz / SEGMENTOS) * (maxLat - minLat);
+      for (let ix = 0; ix <= SEGMENTOS; ix++) {
+        const lng = minLng + (ix / SEGMENTOS) * (maxLng - minLng);
+        const x = (lng - centroLng) * cosLat * escala;
+        const z = -(lat - centroLat) * escala;
+        const elevacion = idw(lat, lng, "elevacion", 2);
+        const y = ((elevacion - cotaMin) / rangoCota) * baseY + 0.05;
+        const pm = idw(lat, lng, "pm25", 2);
+        posiciones.push(x, y, z);
+        alturas.push(y);
+        valoresPm.push(pm);
+        const color = colorElevacion((elevacion - cotaMin) / rangoCota);
+        colores.push(color.r, color.g, color.b);
+      }
+    }
+    for (let iz = 0; iz < SEGMENTOS; iz++) {
+      for (let ix = 0; ix < SEGMENTOS; ix++) {
+        const a = iz * (SEGMENTOS + 1) + ix;
+        const b = a + 1;
+        const c = a + SEGMENTOS + 1;
+        const d = c + 1;
+        indices.push(a, c, b, b, c, d);
+      }
+    }
+
+    const geometria = new THREE.BufferGeometry();
+    geometria.setAttribute("position", new THREE.Float32BufferAttribute(posiciones, 3));
+    geometria.setAttribute("color", new THREE.Float32BufferAttribute(colores, 3));
+    geometria.setIndex(indices);
+    geometria.computeVertexNormals();
+
+    const material = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.88,
+      metalness: 0.02,
+      side: THREE.DoubleSide,
+      flatShading: false,
+    });
+    const malla = new THREE.Mesh(geometria, material);
+    grupo.add(malla);
+
+    const materialMalla = new THREE.MeshBasicMaterial({ color: 0x9ff5e8, wireframe: true, transparent: true, opacity: 0.1 });
+    const mallaLineas = new THREE.Mesh(geometria, materialMalla);
+    mallaLineas.visible = false;
+    grupo.add(mallaLineas);
+
+    // Base del bloque de terreno para dar volumen.
+    const baseGeo = new THREE.BoxGeometry(anchoTotal, 0.5, profundoTotal);
+    const baseMat = new THREE.MeshStandardMaterial({ color: 0x0b2b2c, roughness: 1, metalness: 0 });
+    const base = new THREE.Mesh(baseGeo, baseMat);
+    base.position.y = -0.2;
+    grupo.add(base);
+
+    // Estaciones como pines verticales con esfera de color.
+    const pines = [];
+    const pinesInfo = [];
+    estaciones.forEach(function (est) {
+      const x = (est.longitud - centroLng) * cosLat * escala;
+      const z = -(est.latitud - centroLat) * escala;
+      const yTerreno = ((idw(est.latitud, est.longitud, "elevacion", 2) - cotaMin) / rangoCota) * baseY + 0.05;
+      const color = colorContaminacion(est.pm25);
+      const altoPin = 0.45;
+      const geoPin = new THREE.CylinderGeometry(0.018, 0.018, altoPin, 8);
+      const matPin = new THREE.MeshBasicMaterial({ color: 0xeafffb, transparent: true, opacity: 0.65 });
+      const pin = new THREE.Mesh(geoPin, matPin);
+      pin.position.set(x, yTerreno + altoPin / 2, z);
+      grupoPines.add(pin);
+      const geoEsfera = new THREE.SphereGeometry(0.085, 16, 16);
+      const matEsfera = new THREE.MeshStandardMaterial({ color: color, emissive: color, emissiveIntensity: 0.35, roughness: 0.4 });
+      const esfera = new THREE.Mesh(geoEsfera, matEsfera);
+      esfera.position.set(x, yTerreno + altoPin, z);
+      esfera.userData = est;
+      grupoPines.add(esfera);
+      pines.push(esfera);
+      pinesInfo.push({ pin: pin, esfera: esfera, yTerreno: yTerreno, altoPin: altoPin });
+    });
+
+    let modoColor = "elevacion";
+    function aplicarColor(modo) {
+      modoColor = modo;
+      const atributo = geometria.getAttribute("color");
+      for (let i = 0; i < atributo.count; i++) {
+        let color;
+        if (modo === "contaminacion") {
+          color = colorContaminacion(valoresPm[i]);
+        } else {
+          const t = (alturas[i] - 0.05) / baseY;
+          color = colorElevacion(Math.max(0, Math.min(1, t)));
+        }
+        atributo.setXYZ(i, color.r, color.g, color.b);
+      }
+      atributo.needsUpdate = true;
+      document.getElementById("leyendaTitulo").textContent = modo === "contaminacion" ? "PM2.5 estimado (µg/m³)" : "Elevación (m s. n. m.)";
+      document.getElementById("leyendaMin").textContent = modo === "contaminacion" ? "Bajo" : Aire.format(cotaMin, 0) + " m";
+      document.getElementById("leyendaMax").textContent = modo === "contaminacion" ? "Crítico" : Aire.format(cotaMax, 0) + " m";
+      document.getElementById("leyendaTerreno").querySelector(".bar").style.background = modo === "contaminacion"
+        ? "linear-gradient(90deg,#16a34a,#eab308,#f97316,#dc2626)"
+        : "linear-gradient(90deg,#0f766e,#2dd4bf,#a3e635,#fbbf24,#f97316,#f1f5f4)";
+    }
+
+    function aplicarExageracion(valor) {
+      const atributo = geometria.getAttribute("position");
+      for (let i = 0; i < atributo.count; i++) {
+        atributo.setY(i, alturas[i] * valor);
+      }
+      atributo.needsUpdate = true;
+      geometria.computeVertexNormals();
+      pinesInfo.forEach(function (info) {
+        info.pin.position.y = info.yTerreno * valor + info.altoPin / 2;
+        info.esfera.position.y = info.yTerreno * valor + info.altoPin;
+      });
+      document.getElementById("valorExageracion").textContent = valor.toLocaleString("es-CO", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "×";
+    }
+
+    document.getElementById("selectorColor").addEventListener("click", function (evento) {
+      const boton = evento.target.closest("button[data-modo]");
+      if (!boton) return;
+      document.querySelectorAll("#selectorColor button").forEach(function (b) { b.classList.remove("activo"); });
+      boton.classList.add("activo");
+      aplicarColor(boton.dataset.modo);
+    });
+
+    document.getElementById("exageracion").addEventListener("input", function (evento) {
+      aplicarExageracion(parseFloat(evento.target.value));
+    });
+
+    document.getElementById("togglePines").addEventListener("change", function (evento) {
+      grupoPines.visible = evento.target.checked;
+    });
+    document.getElementById("toggleMalla").addEventListener("change", function (evento) {
+      mallaLineas.visible = evento.target.checked;
+    });
+    document.getElementById("btnReset").addEventListener("click", function () {
+      camara.position.set(8.5, 7.5, 10.5);
+      controles.target.set(0, 0.6, 0);
+      controles.update();
+      document.getElementById("exageracion").value = 1.4;
+      aplicarExageracion(1.4);
+      document.getElementById("selectorColor").querySelector('[data-modo="elevacion"]').click();
+    });
+
+    // Interacción: resaltar estación bajo el cursor.
+    const raycaster = new THREE.Raycaster();
+    const raton = new THREE.Vector2();
+    renderer.domElement.addEventListener("mousemove", function (evento) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      raton.x = ((evento.clientX - rect.left) / rect.width) * 2 - 1;
+      raton.y = -((evento.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(raton, camara);
+      const impactos = raycaster.intersectObjects(pines, false);
+      if (impactos.length) {
+        const est = impactos[0].object.userData;
+        tooltip.innerHTML = '<strong>' + est.nombre + '</strong><br>' + est.codigo + '<br>PM2.5: ' + (est.pm25 !== null ? Aire.format(est.pm25, 1) + " µg/m³" : "sin dato") + '<br>Elevación: ' + Aire.format(est.elevacion, 0) + ' m';
+        tooltip.style.opacity = 1;
+        tooltip.style.left = (evento.clientX - rect.left + 14) + "px";
+        tooltip.style.top = (evento.clientY - rect.top + 12) + "px";
+      } else {
+        tooltip.style.opacity = 0;
+      }
+    });
+
+    window.addEventListener("resize", function () {
+      const nuevoAncho = contenedor.clientWidth;
+      const nuevoAlto = contenedor.clientHeight;
+      camara.aspect = nuevoAncho / nuevoAlto;
+      camara.updateProjectionMatrix();
+      renderer.setSize(nuevoAncho, nuevoAlto, false);
+    });
+
+    aplicarColor("elevacion");
+    aplicarExageracion(1.4);
+    camara.lookAt(0, 0.6, 0);
+
+    function animar() {
+      requestAnimationFrame(animar);
+      controles.update();
+      renderer.render(escena, camara);
+    }
+    animar();
+  })();
+</script>
+{% endblock %}

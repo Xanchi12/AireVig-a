@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% load static monitoreo_tags %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Administración</p>
+    <h2>Umbrales de calidad del aire</h2>
+    <p>Define los límites que clasifican cada medición como baja, moderada, alta o crítica. Los cambios se aplican a los mapas, alertas y reportes.</p>
+  </div>
+  <div class="page-actions">
+    <span class="chip">{% icono "settings" %} Configuración global</span>
+  </div>
+</div>
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  {{ formset.management_form }}
+  {% if formset.non_form_errors %}<div class="form-error-global">{{ formset.non_form_errors }}</div>{% endif %}
+
+  <div class="grid grid-3">
+    {% for fila in filas %}
+    <div class="threshold-card">
+      {{ fila.form.id }}
+      <div class="threshold-head">
+        <div>
+          <strong>{{ fila.meta.nombre|default:fila.umbral.get_contaminante_display }}</strong>
+          <span>{{ fila.meta.nombre_largo|default:"" }} · {{ fila.umbral.unidad }}</span>
+        </div>
+        <span class="badge badge-soft">{{ fila.umbral.get_contaminante_display }}</span>
+      </div>
+
+      {% if fila.form.non_field_errors %}<div class="form-error-global" style="padding:7px 9px;font-size:11px">{{ fila.form.non_field_errors }}</div>{% endif %}
+      <div class="threshold-inputs">
+        <div class="field">
+          <label for="{{ fila.form.limite_bajo.id_for_label }}">Bajo ≤</label>
+          {{ fila.form.limite_bajo }}
+          {{ fila.form.limite_bajo.errors }}
+        </div>
+        <div class="field">
+          <label for="{{ fila.form.limite_medio.id_for_label }}">Moderado ≤</label>
+          {{ fila.form.limite_medio }}
+          {{ fila.form.limite_medio.errors }}
+        </div>
+        <div class="field">
+          <label for="{{ fila.form.limite_alto.id_for_label }}">Alto ≤</label>
+          {{ fila.form.limite_alto }}
+          {{ fila.form.limite_alto.errors }}
+        </div>
+      </div>
+
+      <div class="threshold-scale">
+        <span style="width:25%;background:#16a34a"></span>
+        <span style="width:25%;background:#eab308"></span>
+        <span style="width:25%;background:#f97316"></span>
+        <span style="width:25%;background:#dc2626"></span>
+      </div>
+      <div class="row mt-1" style="justify-content:space-between">
+        <span class="text-xs text-muted">Bajo</span>
+        <span class="text-xs text-muted">Moderado</span>
+        <span class="text-xs text-muted">Alto</span>
+        <span class="text-xs text-muted">Crítico</span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="card mt-2">
+    <div class="card-body">
+      <div class="row">
+        <p class="text-sm text-muted" style="max-width:720px">Los límites deben ser crecientes: bajo &lt; moderado &lt; alto. Un valor por encima del límite alto se clasifica como crítico. Los umbrales son de referencia y deben ajustarse a la normativa ambiental aplicable.</p>
+        <span class="spacer"></span>
+        <button class="btn btn-primary" type="submit">{% icono "check" %} Guardar umbrales</button>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% load static monitoreo_tags %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Análisis temporal</p>
+    <h2>Comparación entre periodos</h2>
+    <p>Compara las concentraciones promedio de dos periodos para identificar aumentos o reducciones por estación.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-outline" href="{% url 'reportes' %}?tipo=contaminante&contaminante={{ contaminante_sel }}&desde={{ periodo_a.inicio|date:'Y-m-d' }}&hasta={{ periodo_a.fin|date:'Y-m-d' }}">{% icono "report" %} Reporte del periodo A</a>
+  </div>
+</div>
+
+<div class="filter-bar">
+  <form class="filter-form" method="get">
+    <div class="field field-sm">
+      <label for="contaminante">Contaminante</label>
+      <select class="form-select" name="contaminante" id="contaminante">
+        {% for clave, meta in contaminantes.items %}
+        <option value="{{ clave }}" {% if clave == contaminante_sel %}selected{% endif %}>{{ meta.nombre }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field field-sm">
+      <label for="a_inicio">Periodo A · desde</label>
+      <input class="form-control" type="date" name="a_inicio" id="a_inicio" value="{{ periodo_a.inicio|date:'Y-m-d' }}">
+    </div>
+    <div class="field field-sm">
+      <label for="a_fin">Periodo A · hasta</label>
+      <input class="form-control" type="date" name="a_fin" id="a_fin" value="{{ periodo_a.fin|date:'Y-m-d' }}">
+    </div>
+    <div class="field field-sm">
+      <label for="b_inicio">Periodo B · desde</label>
+      <input class="form-control" type="date" name="b_inicio" id="b_inicio" value="{{ periodo_b.inicio|date:'Y-m-d' }}">
+    </div>
+    <div class="field field-sm">
+      <label for="b_fin">Periodo B · hasta</label>
+      <input class="form-control" type="date" name="b_fin" id="b_fin" value="{{ periodo_b.fin|date:'Y-m-d' }}">
+    </div>
+    <div class="field field-auto">
+      <label>&nbsp;</label>
+      <button class="btn btn-primary" type="submit">{% icono "compare" %} Comparar</button>
+    </div>
+  </form>
+</div>
+
+<div class="grid grid-3 mb-2">
+  <div class="stat-card">
+    <div class="stat-top"><span class="stat-label">Periodo A · promedio</span><span class="stat-icon tone-teal">{% icono "calendar" %}</span></div>
+    <div class="stat-value">{{ periodo_a.stats.promedio|fvalor:contaminante_sel }}<small>{{ meta_contaminante.unidad }}</small></div>
+    <div class="stat-note">{{ periodo_a.inicio|date:"d M Y" }} – {{ periodo_a.fin|date:"d M Y" }} · {{ periodo_a.stats.registros }} datos</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top"><span class="stat-label">Periodo B · promedio</span><span class="stat-icon tone-blue">{% icono "calendar" %}</span></div>
+    <div class="stat-value">{{ periodo_b.stats.promedio|fvalor:contaminante_sel }}<small>{{ meta_contaminante.unidad }}</small></div>
+    <div class="stat-note">{{ periodo_b.inicio|date:"d M Y" }} – {{ periodo_b.fin|date:"d M Y" }} · {{ periodo_b.stats.registros }} datos</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top"><span class="stat-label">Variación global</span><span class="stat-icon {% if variacion_global and variacion_global > 0 %}tone-red{% else %}tone-teal{% endif %}">{% icono "compare" %}</span></div>
+    <div class="stat-value {% if variacion_global and variacion_global > 0 %}trend-up{% elif variacion_global and variacion_global < 0 %}trend-down{% endif %}">
+      {% if variacion_global is not None %}{{ variacion_global|fnumero:1 }} %{% else %}—{% endif %}
+    </div>
+    <div class="stat-note">Cambio del periodo A frente al periodo B</div>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h3 class="card-title">Promedio por estación</h3>
+        <p class="card-sub">{{ meta_contaminante.nombre_largo }} · {{ meta_contaminante.unidad }}</p>
+      </div>
+      <div class="row" style="gap:14px">
+        <span class="legend-row"><span class="legend-swatch" style="background:#0c6f63"></span> Periodo A</span>
+        <span class="legend-row"><span class="legend-swatch" style="background:#94a3b8"></span> Periodo B</span>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="chart-box chart-box-lg"><canvas id="graficoComparacion"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h3 class="card-title">Variación por estación</h3>
+        <p class="card-sub">Diferencia porcentual del periodo A respecto al B</p>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Estación</th><th class="num">Periodo A</th><th class="num">Periodo B</th><th class="num">Variación</th></tr></thead>
+        <tbody>
+          {% for fila in comparacion %}
+          <tr>
+            <td><div class="estacion-cell"><span class="dot" style="background:#0c6f63"></span><div><strong>{{ fila.nombre }}</strong><small>{{ fila.codigo }}</small></div></div></td>
+            <td class="num"><strong>{{ fila.promedio|fvalor:contaminante_sel }}</strong></td>
+            <td class="num">{{ fila.anterior|fvalor:contaminante_sel }}</td>
+            <td class="num">
+              {% if fila.variacion is None %}
+              <span class="text-muted">—</span>
+              {% elif fila.variacion > 0 %}
+              <span class="badge" style="background:#fee2e2;color:#b91c1c">{% icono "up" %} {{ fila.variacion|fnumero:1 }} %</span>
+              {% elif fila.variacion < 0 %}
+              <span class="badge" style="background:#dcfce7;color:#15803d">{% icono "down" %} {{ fila.variacion|fnumero:1 }} %</span>
+              {% else %}
+              <span class="badge badge-soft">0,0 %</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4"><div class="empty">{% icono "compare" %}<strong>Sin datos comparables</strong><p>No hay mediciones de {{ meta_contaminante.nombre }} en uno de los periodos.</p></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="map-note mt-2">
+  {% icono "info" %}
+  <span>Una variación positiva indica un <strong>aumento</strong> de la concentración en el periodo A respecto al periodo B. Los promedios se calculan únicamente con mediciones válidas.</span>
+</div>
+
+{{ etiquetas_json|json_script:"etiquetas-datos" }}
+{{ valores_a_json|json_script:"valores-a-datos" }}
+{{ valores_b_json|json_script:"valores-b-datos" }}
+{{ meta_contaminante|json_script:"meta-datos" }}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'vendor/chart.js' %}"></script>
+<script>
+  (function () {
+    const etiquetas = JSON.parse(document.getElementById("etiquetas-datos").textContent);
+    const valoresA = JSON.parse(document.getElementById("valores-a-datos").textContent);
+    const valoresB = JSON.parse(document.getElementById("valores-b-datos").textContent);
+    const meta = JSON.parse(document.getElementById("meta-datos").textContent);
+
+    new Chart(document.getElementById("graficoComparacion"), {
+      type: "bar",
+      data: {
+        labels: etiquetas,
+        datasets: [
+          { label: "Periodo A", data: valoresA, backgroundColor: "rgba(12, 111, 99, 0.82)", borderRadius: 5, maxBarThickness: 26 },
+          { label: "Periodo B", data: valoresB, backgroundColor: "rgba(148, 163, 184, 0.65)", borderRadius: 5, maxBarThickness: 26 },
+        ],
+      },
+      options: {
+        maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: { position: "top", align: "end" },
+          tooltip: {
+            callbacks: {
+              label: function (ctx) {
+                return ctx.dataset.label + ": " + Aire.format(ctx.parsed.y, meta.decimales) + " " + meta.unidad;
+              },
+            },
+          },
+        },
+        scales: {
+          x: { grid: { display: false } },
+          y: { beginAtZero: true, grid: { color: "#edf3f1" }, title: { display: true, text: meta.unidad, font: { size: 10 } } },
+        },
+      },
+    });
+  })();
+</script>
+{% endblock %}

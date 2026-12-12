@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% load static monitoreo_tags %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Administración</p>
+    <h2>{% if usuario_editado %}Editar usuario{% else %}Nuevo usuario{% endif %}</h2>
+    <p>{% if usuario_editado %}Actualiza los datos, el rol o la contraseña de la cuenta.{% else %}Crea una cuenta y asigna el rol que definirá sus permisos.{% endif %}</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-outline" href="{% url 'usuarios' %}">{% icono "left" %} Volver</a>
+  </div>
+</div>
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="form-error-global">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="grid" style="grid-template-columns:minmax(0,1.2fr) minmax(300px,.8fr)">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Datos de la cuenta</h3>
+          <p class="card-sub">La información del perfil se muestra en el panel y los reportes</p>
+        </div>
+        <span class="stat-icon tone-violet" style="width:34px;height:34px">{% icono "users" %}</span>
+      </div>
+      <div class="card-body">
+        <div class="form-grid">
+          {% for field in form %}
+            {% if field.name == "is_active" %}
+            <div class="field field-full">
+              <div class="checkbox-row">
+                {{ field }}
+                <div>
+                  <label for="{{ field.id_for_label }}">Cuenta activa</label>
+                  <p class="help">Si se desactiva, el usuario no podrá iniciar sesión.</p>
+                </div>
+              </div>
+              {{ field.errors }}
+            </div>
+            {% else %}
+            <div class="field {% if field.name == 'email' or field.name == 'nueva_password' %}field-full{% endif %}">
+              <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+              {{ field }}
+              {% if field.help_text %}<span class="help">{{ field.help_text|safe }}</span>{% endif %}
+              {{ field.errors }}
+            </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+
+        <div class="form-actions">
+          <a class="btn btn-ghost" href="{% url 'usuarios' %}">Cancelar</a>
+          <button class="btn btn-primary" type="submit">{% icono "check" %} {% if usuario_editado %}Guardar cambios{% else %}Crear usuario{% endif %}</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="card">
+        <div class="card-head"><h3 class="card-title">Roles disponibles</h3></div>
+        <div class="card-body">
+          <div class="role-grid" style="grid-template-columns:1fr">
+            {% for clave, rol in roles_info.items %}
+            <div class="role-card">
+              <strong>{{ rol.nombre }}</strong>
+              <p>{{ rol.descripcion }}</p>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+      {% if usuario_editado and usuario_editado == user %}
+      <div class="map-note">
+        {% icono "info" %}
+        <span>Estás editando tu propia cuenta: no puedes desactivarla ni quitarte el rol de administrador.</span>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</form>
+{% endblock %}

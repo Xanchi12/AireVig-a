@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% load static monitoreo_tags %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Red de monitoreo</p>
+    <h2>{% if modo == "editar" %}Editar estación{% else %}Nueva estación{% endif %}</h2>
+    <p>Registra la ubicación geográfica, elevación y zona de la estación. Las coordenadas se pueden seleccionar directamente sobre el mapa.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-outline" href="{% if estacion %}{% url 'estacion_detalle' estacion.pk %}{% else %}{% url 'estaciones' %}{% endif %}">{% icono "left" %} Cancelar</a>
+  </div>
+</div>
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="form-error-global">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="grid" style="grid-template-columns:minmax(0,1.2fr) minmax(320px,.8fr)">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Datos de la estación</h3>
+          <p class="card-sub">Los campos marcados con * son obligatorios</p>
+        </div>
+        <span class="stat-icon tone-teal" style="width:34px;height:34px">{% icono "stations" %}</span>
+      </div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="field">
+            <label for="{{ form.codigo.id_for_label }}">Código *</label>
+            {{ form.codigo }}
+            {{ form.codigo.errors }}
+            <span class="help">Identificador único, por ejemplo EST-001.</span>
+          </div>
+          <div class="field">
+            <label for="{{ form.nombre.id_for_label }}">Nombre *</label>
+            {{ form.nombre }}
+            {{ form.nombre.errors }}
+          </div>
+          <div class="field field-full">
+            <label for="{{ form.descripcion.id_for_label }}">Descripción</label>
+            {{ form.descripcion }}
+            {{ form.descripcion.errors }}
+          </div>
+          <div class="field">
+            <label for="{{ form.latitud.id_for_label }}">Latitud *</label>
+            {{ form.latitud }}
+            {{ form.latitud.errors }}
+          </div>
+          <div class="field">
+            <label for="{{ form.longitud.id_for_label }}">Longitud *</label>
+            {{ form.longitud }}
+            {{ form.longitud.errors }}
+          </div>
+          <div class="field">
+            <label for="{{ form.elevacion.id_for_label }}">Elevación (m s. n. m.) *</label>
+            {{ form.elevacion }}
+            {{ form.elevacion.errors }}
+          </div>
+          <div class="field">
+            <label for="{{ form.zona.id_for_label }}">Zona de estudio</label>
+            {{ form.zona }}
+            {{ form.zona.errors }}
+          </div>
+          <div class="field field-full">
+            <div class="checkbox-row">
+              {{ form.activa }}
+              <div>
+                <label for="{{ form.activa.id_for_label }}">Estación activa</label>
+                <p class="help">{{ form.activa.help_text }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="form-actions">
+          <a class="btn btn-ghost" href="{% url 'estaciones' %}">Cancelar</a>
+          <button class="btn btn-primary" type="submit">{% icono "check" %} {% if modo == "editar" %}Guardar cambios{% else %}Crear estación{% endif %}</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">Ubicación en el mapa</h3>
+            <p class="card-sub">Haz clic o arrastra el marcador</p>
+          </div>
+          <span class="chip">{% icono "pin" %} Georreferenciación</span>
+        </div>
+        <div id="mapaSelector" style="height:380px"></div>
+        <div class="card-body card-body-tight">
+          <p class="text-xs text-muted">Al seleccionar un punto se actualizan la latitud y la longitud del formulario. La elevación debe ingresarse manualmente.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3 class="card-title">Buenas prácticas</h3></div>
+        <div class="card-body">
+          <div class="steps">
+            <div class="step"><span class="step-num">1</span><div><strong>Ubicación representativa.</strong> Evita obstáculos inmediatos como muros o árboles que alteren la medición.</div></div>
+            <div class="step"><span class="step-num">2</span><div><strong>Coordenadas verificadas.</strong> Usa grados decimales con al menos 5 decimales para una precisión de metros.</div></div>
+            <div class="step"><span class="step-num">3</span><div><strong>Zona asignada.</strong> Asocia la estación a una zona para facilitar los análisis territoriales.</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const latInput = document.getElementById("id_latitud");
+    const lngInput = document.getElementById("id_longitud");
+    const lat = parseFloat(latInput.value) || 4.6486;
+    const lng = parseFloat(lngInput.value) || -74.09;
+    const mapa = Aire.mapa("mapaSelector", { centro: [lat, lng], zoom: latInput.value ? 14 : 12 });
+    const marcador = L.marker([lat, lng], { draggable: true }).addTo(mapa);
+
+    function actualizar(valor) {
+      latInput.value = valor.lat.toFixed(6);
+      lngInput.value = valor.lng.toFixed(6);
+      marcador.setLatLng(valor);
+    }
+
+    marcador.on("dragend", function () { actualizar(marcador.getLatLng()); });
+    mapa.on("click", function (evento) { actualizar(evento.latlng); });
+    [latInput, lngInput].forEach(function (input) {
+      input.addEventListener("change", function () {
+        const nuevaLat = parseFloat(latInput.value);
+        const nuevaLng = parseFloat(lngInput.value);
+        if (!Number.isNaN(nuevaLat) && !Number.isNaN(nuevaLng)) {
+          marcador.setLatLng([nuevaLat, nuevaLng]);
+          mapa.setView([nuevaLat, nuevaLng], 14);
+        }
+      });
+    });
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,252 @@
+{% extends "base.html" %}
+{% load static monitoreo_tags %}
+
+{% block content %}
+<div class="detail-head">
+  <div>
+    <div class="detail-title">
+      <span class="detail-avatar">{% icono "stations" %}</span>
+      <div>
+        <div class="row" style="gap:8px">
+          <h2>{{ estacion.nombre }}</h2>
+          {% if estacion.activa %}<span class="badge badge-status"><span class="dot" style="background:#16a34a"></span>Activa</span>{% else %}<span class="badge badge-status off"><span class="dot"></span>Inactiva</span>{% endif %}
+        </div>
+        <p><span class="code">{{ estacion.codigo }}</span> · {{ estacion.zona.nombre|default:"Sin zona asignada" }}</p>
+      </div>
+    </div>
+    {% if estacion.descripcion %}<p class="text-sm text-muted mt-2" style="max-width:680px">{{ estacion.descripcion }}</p>{% endif %}
+    <div class="detail-meta">
+      <div><span>Coordenadas</span><strong>{{ estacion.latitud|fnumero:5 }}, {{ estacion.longitud|fnumero:5 }}</strong></div>
+      <div><span>Elevación</span><strong>{{ estacion.elevacion|fnumero:0 }} m s. n. m.</strong></div>
+      <div><span>Mediciones</span><strong>{{ mediciones_total }}</strong></div>
+      <div><span>Observaciones meteo.</span><strong>{{ meteo_total }}</strong></div>
+      <div><span>Registrada</span><strong>{{ estacion.creada_en|date:"d M Y" }}</strong></div>
+    </div>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-outline" href="{% url 'estaciones' %}">{% icono "left" %} Volver</a>
+    {% if es_admin %}<a class="btn btn-primary" href="{% url 'estacion_editar' estacion.pk %}">{% icono "edit" %} Editar estación</a>{% endif %}
+  </div>
+</div>
+
+<div class="pollutant-grid mb-2">
+  {% for clave, meta in contaminantes.items %}
+  {% with nivel=niveles_ultima|get_item:clave %}
+  <div class="pollutant-card">
+    <div class="pc-head">
+      <span class="pc-name">{{ meta.nombre }}</span>
+      <span class="dot" style="background:{{ nivel.color }}"></span>
+    </div>
+    <div class="pc-value" style="color:{{ nivel.color }}">{{ ultimos_valores|get_item:clave|fvalor:clave }}</div>
+    <div class="pc-unit">{{ meta.unidad }}</div>
+    <span class="badge badge-nivel" style="background:{{ nivel.color }}1f;color:{{ nivel.color }};border-color:{{ nivel.color }}55">{{ nivel.etiqueta }}</span>
+  </div>
+  {% endwith %}
+  {% endfor %}
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h3 class="card-title">Historial de concentraciones</h3>
+        <p class="card-sub">Promedio diario de los últimos 30 días</p>
+      </div>
+      <div class="segmented" id="selectorSerie">
+        <button type="button" class="activo" data-clave="pm25">PM2.5</button>
+        <button type="button" data-clave="pm10">PM10</button>
+        <button type="button" data-clave="no2">NO₂</button>
+        <button type="button" data-clave="o3">O₃</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="chart-box"><canvas id="graficoEstacion"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h3 class="card-title">Resumen de los últimos 30 días</h3>
+        <p class="card-sub">Estadísticas por contaminante</p>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>Contaminante</th><th class="num">Mínimo</th><th class="num">Promedio</th><th class="num">Máximo</th><th class="num">Registros</th></tr>
+        </thead>
+        <tbody>
+          {% for clave, meta in contaminantes.items %}
+          {% with s=stats|get_item:clave %}
+          <tr>
+            <td><strong>{{ meta.nombre }}</strong> <span class="text-xs text-muted">{{ meta.unidad }}</span></td>
+            <td class="num">{{ s.minimo|fvalor:clave }}</td>
+            <td class="num"><strong>{{ s.promedio|fvalor:clave }}</strong></td>
+            <td class="num">{{ s.maximo|fvalor:clave }}</td>
+            <td class="num">{{ s.registros }}</td>
+          </tr>
+          {% endwith %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-2 mt-2">
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h3 class="card-title">Últimas mediciones</h3>
+        <p class="card-sub">12 registros más recientes</p>
+      </div>
+      <a class="btn btn-ghost btn-sm" href="{% url 'mediciones' %}?estacion={{ estacion.pk }}">Ver todas</a>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>Fecha</th><th class="num">PM2.5</th><th class="num">PM10</th><th class="num">NO₂</th><th class="num">O₃</th><th class="num">CO</th></tr>
+        </thead>
+        <tbody>
+          {% for medicion in mediciones %}
+          <tr>
+            <td><span class="text-sm">{{ medicion.fecha_hora|date:"d M Y" }}</span><br><small class="text-muted">{{ medicion.fecha_hora|date:"H:i" }}</small></td>
+            <td class="num"><span class="dot" style="background:{{ medicion.niveles.pm25.color }};margin-right:4px"></span>{{ medicion.pm25|fvalor:"pm25" }}</td>
+            <td class="num">{{ medicion.pm10|fvalor:"pm10" }}</td>
+            <td class="num">{{ medicion.no2|fvalor:"no2" }}</td>
+            <td class="num">{{ medicion.o3|fvalor:"o3" }}</td>
+            <td class="num">{{ medicion.co|fvalor:"co" }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6"><div class="empty"><strong>Sin mediciones</strong><p>Esta estación aún no tiene registros.</p></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Ubicación de la estación</h3>
+          <p class="card-sub">{{ estacion.latitud|fnumero:4 }}, {{ estacion.longitud|fnumero:4 }}</p>
+        </div>
+        <a class="btn btn-ghost btn-sm" href="{% url 'mapa' %}">Mapa completo</a>
+      </div>
+      <div id="mapaEstacion" class="mini-map" style="height:300px"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Meteorología reciente</h3>
+          <p class="card-sub">Últimas 15 observaciones</p>
+        </div>
+        <span class="chip">{% icono "cloud" %} {{ ultima_meteo.fecha_hora|date:"d M"|default:"Sin datos" }}</span>
+      </div>
+      <div class="table-wrap tabla-scroll">
+        <table class="table">
+          <thead><tr><th>Fecha</th><th class="num">Temp.</th><th class="num">Viento</th><th>Dir.</th><th class="num">Humedad</th></tr></thead>
+          <tbody>
+            {% for obs in meteo %}
+            <tr>
+              <td><span class="text-sm">{{ obs.fecha_hora|date:"d M · H:i" }}</span></td>
+              <td class="num">{{ obs.temperatura_c|fnumero:1 }} °C</td>
+              <td class="num">{{ obs.viento_velocidad_ms|fnumero:1 }} m/s</td>
+              <td><span class="badge badge-soft">{{ obs.direccion_cardinal }}</span></td>
+              <td class="num">{{ obs.humedad_relativa|fnumero:0 }} %</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5"><div class="empty"><strong>Sin observaciones</strong></div></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+{{ series_json|json_script:"series-datos" }}
+{{ contaminantes|json_script:"contaminantes-datos" }}
+{{ estacion_json|json_script:"estacion-datos" }}
+{{ umbral_pm25_json|json_script:"umbral-datos" }}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'vendor/chart.js' %}"></script>
+<script>
+  (function () {
+    const series = JSON.parse(document.getElementById("series-datos").textContent);
+    const contaminantes = JSON.parse(document.getElementById("contaminantes-datos").textContent);
+    const colores = { pm25: "#0c6f63", pm10: "#f59e0b", no2: "#2563eb", o3: "#7c3aed" };
+    let actual = "pm25";
+
+    const etiquetas = series.pm25.etiquetas.map(function (fecha) {
+      return new Date(fecha + "T00:00:00").toLocaleDateString("es-CO", { day: "2-digit", month: "short" });
+    });
+
+    const grafico = new Chart(document.getElementById("graficoEstacion"), {
+      type: "line",
+      data: {
+        labels: etiquetas,
+        datasets: [{
+          label: contaminantes.pm25.nombre,
+          data: series.pm25.valores,
+          borderColor: colores.pm25,
+          backgroundColor: "rgba(13, 148, 136, 0.10)",
+          fill: true,
+          pointBackgroundColor: colores.pm25,
+        }],
+      },
+      options: {
+        maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: function (ctx) {
+                return contaminantes[actual].nombre + ": " + Aire.format(ctx.parsed.y, contaminantes[actual].decimales) + " " + contaminantes[actual].unidad;
+              },
+            },
+          },
+        },
+        scales: {
+          x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } },
+          y: { beginAtZero: true, grid: { color: "#edf3f1" } },
+        },
+      },
+    });
+
+    document.querySelectorAll("#selectorSerie button").forEach(function (boton) {
+      boton.addEventListener("click", function () {
+        actual = boton.dataset.clave;
+        document.querySelectorAll("#selectorSerie button").forEach(function (b) { b.classList.remove("activo"); });
+        boton.classList.add("activo");
+        grafico.data.datasets[0].data = series[actual].valores;
+        grafico.data.datasets[0].label = contaminantes[actual].nombre;
+        grafico.data.datasets[0].borderColor = colores[actual];
+        grafico.data.datasets[0].backgroundColor = colores[actual] + "1a";
+        grafico.data.datasets[0].pointBackgroundColor = colores[actual];
+        grafico.update();
+      });
+    });
+
+    const estacion = JSON.parse(document.getElementById("estacion-datos").textContent)[0];
+    const umbral = JSON.parse(document.getElementById("umbral-datos").textContent);
+    const mapa = Aire.mapa("mapaEstacion", { centro: [estacion.lat, estacion.lng], zoom: 14, zoomControl: true });
+    Aire.marcadorEstacion(estacion, contaminantes.pm25, umbral)
+      .bindPopup(Aire.popupEstacion(estacion, contaminantes.pm25, umbral))
+      .addTo(mapa);
+    L.circle([estacion.lat, estacion.lng], {
+      radius: 450,
+      color: "#0c6f63",
+      weight: 1,
+      fillColor: "#2dd4bf",
+      fillOpacity: 0.08,
+    }).addTo(mapa);
+  })();
+</script>
+{% endblock %}

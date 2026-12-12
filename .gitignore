@@ -1,0 +1,34 @@
+# --- Entorno y dependencias ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# --- Base de datos y estáticos generados ---
+db.sqlite3
+db.sqlite3-journal
+staticfiles/
+*.log
+
+# --- Secretos: nunca subir llaves privadas ---
+*.pem
+*.key
+*.ppk
+.env
+*.env
+!requirements*.txt
+
+# --- Sistema operativo y editores ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+
+# --- Archivos temporales de empaquetado ---
+deploy_tmp/
+*.tar.gz
+*.zip

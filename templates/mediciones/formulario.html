@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% load static monitoreo_tags %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Registro de datos</p>
+    <h2>{% if modo == "editar" %}Editar medición{% else %}Nueva medición{% endif %}</h2>
+    <p>Ingresa las concentraciones registradas por la estación. Puedes completar solo los contaminantes medidos; los demás quedarán sin dato.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-outline" href="{% url 'mediciones' %}">{% icono "left" %} Volver</a>
+  </div>
+</div>
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="form-error-global">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="grid" style="grid-template-columns:minmax(0,1.35fr) minmax(300px,.65fr)">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Datos de la medición</h3>
+          <p class="card-sub">Al menos un contaminante debe tener valor</p>
+        </div>
+        <span class="stat-icon tone-teal" style="width:34px;height:34px">{% icono "activity" %}</span>
+      </div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="field">
+            <label for="{{ form.estacion.id_for_label }}">Estación *</label>
+            {{ form.estacion }}
+            {{ form.estacion.errors }}
+          </div>
+          <div class="field">
+            <label for="{{ form.fecha_hora.id_for_label }}">Fecha y hora *</label>
+            {{ form.fecha_hora }}
+            {{ form.fecha_hora.errors }}
+          </div>
+        </div>
+
+        <div class="row mt-2 mb-1">
+          <span class="eyebrow" style="margin:0">Concentraciones</span>
+          <span class="spacer"></span>
+          <span class="text-xs text-muted">Material particulado en µg/m³ · gases en ppm</span>
+        </div>
+        <div class="form-grid cols-3">
+          {% for clave, meta in contaminantes.items %}
+          <div class="field">
+            <label for="{{ form|get_item:clave|attr:'id_for_label' }}">{{ meta.nombre }} <span class="text-muted">({{ meta.unidad }})</span></label>
+            {{ form|get_item:clave }}
+            {{ form|get_item:clave|attr:'errors' }}
+          </div>
+          {% endfor %}
+        </div>
+
+        <div class="field mt-2">
+          <label for="{{ form.observaciones.id_for_label }}">Observaciones</label>
+          {{ form.observaciones }}
+          {{ form.observaciones.errors }}
+        </div>
+
+        <div class="form-actions">
+          <a class="btn btn-ghost" href="{% url 'mediciones' %}">Cancelar</a>
+          <button class="btn btn-primary" type="submit">{% icono "check" %} {% if modo == "editar" %}Guardar cambios{% else %}Registrar medición{% endif %}</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">Umbrales de referencia</h3>
+            <p class="card-sub">Niveles configurados actualmente</p>
+          </div>
+          <a class="btn btn-ghost btn-sm" href="{% url 'umbrales' %}">Ajustar</a>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Contaminante</th><th class="num">Bajo</th><th class="num">Moderado</th><th class="num">Alto</th></tr></thead>
+            <tbody>
+              {% for umbral in umbrales %}
+              <tr>
+                <td><strong>{{ umbral.get_contaminante_display }}</strong><br><small class="text-muted">{{ umbral.unidad }}</small></td>
+                <td class="num">≤ {{ umbral.limite_bajo|fnumero }}</td>
+                <td class="num">≤ {{ umbral.limite_medio|fnumero }}</td>
+                <td class="num">≤ {{ umbral.limite_alto|fnumero }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3 class="card-title">Recomendaciones</h3></div>
+        <div class="card-body">
+          <div class="steps">
+            <div class="step"><span class="step-num">1</span><div><strong>Verifica la estación.</strong> Asegúrate de asociar la medición a la estación que generó el dato.</div></div>
+            <div class="step"><span class="step-num">2</span><div><strong>Usa las unidades correctas.</strong> PM2.5 y PM10 en µg/m³; NO₂, SO₂, CO y O₃ en ppm.</div></div>
+            <div class="step"><span class="step-num">3</span><div><strong>Revisa valores atípicos.</strong> Los registros fuera de rango pueden distorsionar los mapas y promedios.</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}

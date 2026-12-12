@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% load static monitoreo_tags %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Administración</p>
+    <h2>Usuarios y roles</h2>
+    <p>Gestiona el acceso al sistema. Cada rol define las acciones que puede realizar el usuario.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-primary" href="{% url 'usuario_crear' %}">{% icono "plus" %} Nuevo usuario</a>
+  </div>
+</div>
+
+<div class="grid grid-4 mb-2">
+  <div class="stat-card">
+    <div class="stat-top"><span class="stat-label">Usuarios totales</span><span class="stat-icon tone-teal">{% icono "users" %}</span></div>
+    <div class="stat-value">{{ usuarios|length }}</div>
+    <div class="stat-note">Cuentas registradas</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top"><span class="stat-label">Administradores</span><span class="stat-icon tone-violet">{% icono "settings" %}</span></div>
+    <div class="stat-value">{{ total_admins }}</div>
+    <div class="stat-note">Acceso completo al sistema</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top"><span class="stat-label">Cuentas activas</span><span class="stat-icon tone-blue">{% icono "check" %}</span></div>
+    <div class="stat-value">{{ total_activos }}</div>
+    <div class="stat-note">Pueden iniciar sesión</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top"><span class="stat-label">Roles definidos</span><span class="stat-icon tone-amber">{% icono "users" %}</span></div>
+    <div class="stat-value">{{ roles_info|length }}</div>
+    <div class="stat-note">Permisos diferenciados</div>
+  </div>
+</div>
+
+<div class="grid" style="grid-template-columns:minmax(0,1.6fr) minmax(280px,.6fr)">
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h3 class="card-title">Cuentas del sistema</h3>
+        <p class="card-sub">Usuarios, rol y último acceso</p>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Usuario</th><th>Rol</th><th>Estado</th><th>Último acceso</th><th></th></tr></thead>
+        <tbody>
+          {% for u in usuarios %}
+          <tr>
+            <td>
+              <div class="estacion-cell">
+                <div class="avatar" style="width:34px;height:34px;font-size:11px">{{ u.first_name|default:u.username|slice:":1"|upper }}{{ u.last_name|slice:":1"|upper }}</div>
+                <div>
+                  <strong>{{ u.get_full_name|default:u.username }}</strong>
+                  <small>{{ u.username }}{% if u.email %} · {{ u.email }}{% endif %}</small>
+                </div>
+              </div>
+            </td>
+            <td><span class="badge badge-role">{{ u.perfil.get_rol_display|default:"Sin rol" }}</span></td>
+            <td>{% if u.is_active %}<span class="badge badge-status"><span class="dot" style="background:#16a34a"></span>Activo</span>{% else %}<span class="badge badge-status off"><span class="dot"></span>Inactivo</span>{% endif %}</td>
+            <td>{% if u.last_login %}<span class="text-sm">{{ u.last_login|date:"d M Y" }}</span><br><small class="text-muted">{{ u.last_login|date:"H:i" }}</small>{% else %}<span class="text-muted">Nunca</span>{% endif %}</td>
+            <td class="acciones">
+              <a class="icon-btn" href="{% url 'usuario_editar' u.pk %}" title="Editar usuario">{% icono "edit" %}</a>
+              {% if u != user %}
+              <form method="post" action="{% url 'usuario_estado' u.pk %}" style="display:inline" data-confirm="¿Cambiar el estado de {{ u.username }}?">
+                {% csrf_token %}
+                <button class="icon-btn" type="submit" title="{% if u.is_active %}Desactivar{% else %}Activar{% endif %}">{% if u.is_active %}{% icono "x" %}{% else %}{% icono "check" %}{% endif %}</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5"><div class="empty">{% icono "users" %}<strong>Sin usuarios</strong></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h3 class="card-title">Roles y permisos</h3></div>
+    <div class="card-body">
+      <div class="role-grid" style="grid-template-columns:1fr">
+        {% for clave, rol in roles_info.items %}
+        <div class="role-card">
+          <strong><span class="dot" style="background:var(--primary)"></span>{{ rol.nombre }}</strong>
+          <p>{{ rol.descripcion }}</p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

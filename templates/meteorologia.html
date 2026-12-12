@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% load static monitoreo_tags %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Registro de datos</p>
+    <h2>Variables meteorológicas</h2>
+    <p>Temperatura, viento y humedad asociados a cada estación. Estas variables permiten interpretar la dispersión de los contaminantes.</p>
+  </div>
+</div>
+
+<div class="grid grid-4 mb-2">
+  <div class="stat-card">
+    <div class="stat-top"><span class="stat-label">Temperatura media</span><span class="stat-icon tone-amber">{% icono "thermometer" %}</span></div>
+    <div class="stat-value">{{ resumen_meteo.temperatura|fnumero:1 }}<small>°C</small></div>
+    <div class="stat-note">Según los filtros aplicados</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top"><span class="stat-label">Velocidad del viento</span><span class="stat-icon tone-blue">{% icono "wind" %}</span></div>
+    <div class="stat-value">{{ resumen_meteo.viento|fnumero:1 }}<small>m/s</small></div>
+    <div class="stat-note">Promedio de las observaciones</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top"><span class="stat-label">Humedad relativa</span><span class="stat-icon tone-teal">{% icono "droplet" %}</span></div>
+    <div class="stat-value">{{ resumen_meteo.humedad|fnumero:0 }}<small>%</small></div>
+    <div class="stat-note">Promedio de las observaciones</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top"><span class="stat-label">Observaciones</span><span class="stat-icon tone-violet">{% icono "cloud" %}</span></div>
+    <div class="stat-value">{{ total }}</div>
+    <div class="stat-note">Registros meteorológicos</div>
+  </div>
+</div>
+
+{% if puede_editar %}
+<div class="card mb-2">
+  <div class="card-head">
+    <div>
+      <h3 class="card-title">Registrar observación</h3>
+      <p class="card-sub">Completa al menos una variable meteorológica</p>
+    </div>
+    <span class="stat-icon tone-blue" style="width:34px;height:34px">{% icono "cloud" %}</span>
+  </div>
+  <div class="card-body">
+    {% if form.non_field_errors %}<div class="form-error-global">{{ form.non_field_errors }}</div>{% endif %}
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="form-grid cols-3">
+        <div class="field">
+          <label for="{{ form.estacion.id_for_label }}">Estación *</label>
+          {{ form.estacion }}
+          {{ form.estacion.errors }}
+        </div>
+        <div class="field">
+          <label for="{{ form.fecha_hora.id_for_label }}">Fecha y hora *</label>
+          {{ form.fecha_hora }}
+          {{ form.fecha_hora.errors }}
+        </div>
+        <div class="field">
+          <label for="{{ form.temperatura_c.id_for_label }}">Temperatura (°C)</label>
+          {{ form.temperatura_c }}
+          {{ form.temperatura_c.errors }}
+        </div>
+        <div class="field">
+          <label for="{{ form.viento_velocidad_ms.id_for_label }}">Velocidad del viento (m/s)</label>
+          {{ form.viento_velocidad_ms }}
+          {{ form.viento_velocidad_ms.errors }}
+        </div>
+        <div class="field">
+          <label for="{{ form.viento_direccion_grados.id_for_label }}">Dirección del viento (°)</label>
+          {{ form.viento_direccion_grados }}
+          {{ form.viento_direccion_grados.errors }}
+        </div>
+        <div class="field">
+          <label for="{{ form.humedad_relativa.id_for_label }}">Humedad relativa (%)</label>
+          {{ form.humedad_relativa }}
+          {{ form.humedad_relativa.errors }}
+        </div>
+      </div>
+      <div class="form-actions" style="padding-top:14px;margin-top:14px">
+        <button class="btn btn-primary" type="submit">{% icono "plus" %} Registrar observación</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<div class="filter-bar">
+  <form class="filter-form" method="get">
+    <div class="field field-auto" style="flex:1 1 220px">
+      <label for="estacionFiltro">Estación</label>
+      <select class="form-select" name="estacion" id="estacionFiltro">
+        <option value="">Todas las estaciones</option>
+        {% for est in estaciones %}
+        <option value="{{ est.pk }}" {% if filtros.estacion == est.pk|stringformat:"s" %}selected{% endif %}>{{ est.codigo }} · {{ est.nombre }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field field-sm">
+      <label for="desde">Desde</label>
+      <input class="form-control" type="date" id="desde" name="desde" value="{{ filtros.desde }}">
+    </div>
+    <div class="field field-sm">
+      <label for="hasta">Hasta</label>
+      <input class="form-control" type="date" id="hasta" name="hasta" value="{{ filtros.hasta }}">
+    </div>
+    <div class="field field-auto">
+      <label>&nbsp;</label>
+      <div class="row">
+        <button class="btn btn-primary" type="submit">{% icono "filter" %} Filtrar</button>
+        <a class="btn btn-ghost" href="{% url 'meteorologia' %}">Limpiar</a>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <div>
+      <h3 class="card-title">Historial meteorológico</h3>
+      <p class="card-sub">{{ total }} observaciones registradas</p>
+    </div>
+    <span class="chip">{% icono "wind" %} Viento · temperatura · humedad</span>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Estación</th><th>Fecha y hora</th><th class="num">Temperatura</th><th class="num">Velocidad del viento</th><th>Dirección</th><th class="num">Humedad</th></tr>
+      </thead>
+      <tbody>
+        {% for obs in pagina_obj %}
+        <tr>
+          <td>
+            <div class="estacion-cell">
+              <span class="dot" style="background:{{ obs.estacion.zona.color|default:'#0c6f63' }}"></span>
+              <div><strong>{{ obs.estacion.nombre }}</strong><small>{{ obs.estacion.codigo }}</small></div>
+            </div>
+          </td>
+          <td><span class="text-sm">{{ obs.fecha_hora|date:"d M Y" }}</span><br><small class="text-muted">{{ obs.fecha_hora|date:"H:i" }}</small></td>
+          <td class="num">{{ obs.temperatura_c|fnumero:1 }} °C</td>
+          <td class="num">{{ obs.viento_velocidad_ms|fnumero:1 }} m/s</td>
+          <td><span class="badge badge-soft">{{ obs.direccion_cardinal }}</span> <span class="text-xs text-muted">{{ obs.viento_direccion_grados|fnumero:0 }}°</span></td>
+          <td class="num">{{ obs.humedad_relativa|fnumero:0 }} %</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6"><div class="empty">{% icono "cloud" %}<strong>Sin observaciones</strong><p>Registra la primera observación meteorológica.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if pagina_obj.paginator.num_pages > 1 %}
+    {% include "partials/paginacion.html" %}
+  {% endif %}
+</div>
+{% endblock %}

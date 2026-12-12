@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% load static monitoreo_tags %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Carga de datos</p>
+    <h2>Importar estaciones y mediciones</h2>
+    <p>Carga información desde archivos CSV o Excel. El sistema valida cada fila y reporta los errores encontrados sin detener la importación de los registros válidos.</p>
+  </div>
+  <div class="page-actions">
+    <span class="chip">{% icono "database" %} {{ total_estaciones }} estaciones · {{ total_mediciones }} mediciones</span>
+  </div>
+</div>
+
+<div class="import-grid">
+  {% if es_admin %}
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h3 class="card-title">Importar estaciones</h3>
+        <p class="card-sub">Crea o actualiza estaciones por código</p>
+      </div>
+      <span class="stat-icon tone-teal" style="width:34px;height:34px">{% icono "stations" %}</span>
+    </div>
+    <div class="card-body">
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <input type="hidden" name="tipo" value="estaciones">
+        <div class="dropzone">
+          {% icono "upload" %}
+          <strong>Selecciona un archivo CSV o Excel</strong>
+          <small id="nombreEstaciones">Ningún archivo seleccionado</small>
+          <input type="file" id="archivoEstaciones" name="archivo" accept=".csv,.xlsx,.xlsm" required data-nombre="nombreEstaciones">
+          <label class="btn btn-outline btn-sm mt-1" for="archivoEstaciones">{% icono "upload" %} Elegir archivo</label>
+        </div>
+        <div class="row mt-2">
+          <a class="btn btn-ghost btn-sm" href="{% url 'muestra_csv' 'estaciones' %}">{% icono "download" %} Descargar plantilla</a>
+          <span class="spacer"></span>
+          <button class="btn btn-primary" type="submit">{% icono "upload" %} Importar estaciones</button>
+        </div>
+      </form>
+
+      <div class="mt-2">
+        <p class="text-xs text-muted mb-1"><strong>Columnas esperadas:</strong> codigo, nombre, latitud, longitud, elevacion. Opcionales: descripcion, zona, activa.</p>
+        <p class="text-xs text-muted">Si la zona no existe, se crea automáticamente. Si el código ya existe, se actualiza la estación.</p>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h3 class="card-title">Importar mediciones</h3>
+        <p class="card-sub">Asocia cada fila a una estación existente</p>
+      </div>
+      <span class="stat-icon tone-blue" style="width:34px;height:34px">{% icono "activity" %}</span>
+    </div>
+    <div class="card-body">
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <input type="hidden" name="tipo" value="mediciones">
+        <div class="dropzone">
+          {% icono "upload" %}
+          <strong>Selecciona un archivo CSV o Excel</strong>
+          <small id="nombreMediciones">Ningún archivo seleccionado</small>
+          <input type="file" id="archivoMediciones" name="archivo" accept=".csv,.xlsx,.xlsm" required data-nombre="nombreMediciones">
+          <label class="btn btn-outline btn-sm mt-1" for="archivoMediciones">{% icono "upload" %} Elegir archivo</label>
+        </div>
+        <div class="row mt-2">
+          <a class="btn btn-ghost btn-sm" href="{% url 'muestra_csv' 'mediciones' %}">{% icono "download" %} Descargar plantilla</a>
+          <span class="spacer"></span>
+          <button class="btn btn-primary" type="submit">{% icono "upload" %} Importar mediciones</button>
+        </div>
+      </form>
+
+      <div class="mt-2">
+        <p class="text-xs text-muted mb-1"><strong>Columnas esperadas:</strong> estacion, fecha_hora, pm25, pm10, no2, so2, co, o3.</p>
+        <p class="text-xs text-muted">La estación se identifica por código o nombre. El formato de fecha recomendado es <span class="code">YYYY-MM-DD HH:MM</span>. Los valores vacíos se guardan como sin dato.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if resultado %}
+<div class="card mt-2">
+  <div class="card-head">
+    <div>
+      <h3 class="card-title">Resultado de la importación</h3>
+      <p class="card-sub">Archivo procesado: {{ resultado.tipo|capfirst }}</p>
+    </div>
+    {% if resultado.errores %}<span class="badge" style="background:#fef3c7;color:#92400e">{{ resultado.errores|length }} error{{ resultado.errores|length|pluralize:"es" }}</span>{% else %}<span class="badge badge-status">{% icono "check" %} Sin errores</span>{% endif %}
+  </div>
+  <div class="card-body">
+    <div class="row" style="gap:22px">
+      {% if resultado.tipo == "estaciones" %}
+      <div><span class="text-xs text-muted">Creadas</span><div class="stat-value" style="font-size:22px">{{ resultado.creadas }}</div></div>
+      <div><span class="text-xs text-muted">Actualizadas</span><div class="stat-value" style="font-size:22px">{{ resultado.actualizadas }}</div></div>
+      {% else %}
+      <div><span class="text-xs text-muted">Mediciones importadas</span><div class="stat-value" style="font-size:22px">{{ resultado.nuevas }}</div></div>
+      {% endif %}
+      <div><span class="text-xs text-muted">Registros procesados</span><div class="stat-value" style="font-size:22px">{{ resultado.total }}</div></div>
+    </div>
+
+    {% if resultado.errores %}
+    <div class="import-result">
+      <strong>Filas con errores</strong>
+      <p class="text-xs text-muted">Estas filas no se importaron. Corrige el archivo y vuelve a intentarlo.</p>
+      <ul class="import-errors">
+        {% for error in resultado.errores %}<li>{{ error }}</li>{% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<div class="grid grid-2 mt-2">
+  <div class="card">
+    <div class="card-head"><h3 class="card-title">Formato de los archivos</h3></div>
+    <div class="card-body">
+      <div class="steps">
+        <div class="step"><span class="step-num">1</span><div><strong>Primera fila = encabezados.</strong> Usa exactamente los nombres de columna indicados; se aceptan mayúsculas y tildes.</div></div>
+        <div class="step"><span class="step-num">2</span><div><strong>Separador CSV.</strong> Se admite coma (,) o punto y coma (;). Codificación UTF-8 recomendada.</div></div>
+        <div class="step"><span class="step-num">3</span><div><strong>Decimales.</strong> Puedes usar punto o coma decimal. Los valores deben ser numéricos y no negativos.</div></div>
+        <div class="step"><span class="step-num">4</span><div><strong>Fechas.</strong> Formatos admitidos: <span class="code">YYYY-MM-DD HH:MM</span> o <span class="code">DD/MM/YYYY HH:MM</span>.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h3 class="card-title">Recomendaciones</h3></div>
+    <div class="card-body">
+      <div class="steps">
+        <div class="step"><span class="step-num">1</span><div><strong>Importa primero las estaciones.</strong> Las mediciones necesitan que la estación exista en el sistema.</div></div>
+        <div class="step"><span class="step-num">2</span><div><strong>Revisa los errores.</strong> Las filas inválidas se omiten, pero el resto del archivo se importa.</div></div>
+        <div class="step"><span class="step-num">3</span><div><strong>Evita duplicados.</strong> El sistema no detecta mediciones repetidas: verifica el archivo antes de cargarlo dos veces.</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,301 @@
+{% extends "base.html" %}
+{% load static monitoreo_tags %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Resumen operativo</p>
+    <h2>Calidad del aire en tiempo casi real</h2>
+    <p>Últimos registros disponibles de la red de estaciones. Los valores se actualizan con cada medición ingresada.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-outline" href="{% url 'mapa' %}?contaminante={{ contaminante_sel }}">{% icono "map" %} Ver mapa</a>
+    {% if puede_editar %}<a class="btn btn-primary" href="{% url 'medicion_crear' %}">{% icono "plus" %} Nueva medición</a>{% endif %}
+  </div>
+</div>
+
+<section class="hero">
+  <div class="hero-main">
+    <p class="hero-label">{{ meta_contaminante.nombre_largo }} · promedio de estaciones</p>
+    <div class="hero-value">{{ resumen.promedio|fvalor:contaminante_sel }} <small>{{ meta_contaminante.unidad }}</small></div>
+    <div class="hero-meta">
+      <span class="hero-badge" style="--nivel:{{ nivel_promedio.color }}">
+        <span class="dot"></span> Nivel {{ nivel_promedio.etiqueta|lower }}
+      </span>
+      <span>{{ resumen.con_dato }} de {{ estaciones_activas }} estaciones con dato</span>
+      <span>·</span>
+      <span>Mín. {{ resumen.minimo|fvalor:contaminante_sel }} / Máx. {{ resumen.maximo|fvalor:contaminante_sel }} {{ meta_contaminante.unidad }}</span>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <span>Estaciones activas</span>
+        <strong>{{ estaciones_activas }}<small style="font-size:12px;color:#8fc9c2"> / {{ total_estaciones }}</small></strong>
+      </div>
+      <div class="hero-stat">
+        <span>Mediciones hoy</span>
+        <strong>{{ mediciones_hoy }}</strong>
+      </div>
+      <div class="hero-stat">
+        <span>Estaciones en alerta</span>
+        <strong>{{ resumen.criticas|length }}</strong>
+      </div>
+    </div>
+  </div>
+  <div class="hero-side">
+    <form method="get">
+      <label class="hero-label" for="contaminante" style="display:block;margin-bottom:6px">Contaminante analizado</label>
+      <select class="hero-select" name="contaminante" id="contaminante" data-auto-submit>
+        {% for clave, meta in contaminantes.items %}
+        <option value="{{ clave }}" {% if clave == contaminante_sel %}selected{% endif %}>{{ meta.nombre }} · {{ meta.nombre_largo }}</option>
+        {% endfor %}
+      </select>
+    </form>
+    <div class="hero-levels">
+      <span>Bajo ≤ {{ umbral_actual.limite_bajo|fnumero }}</span>
+      <span>Moderado ≤ {{ umbral_actual.limite_medio|fnumero }}</span>
+      <span>Alto ≤ {{ umbral_actual.limite_alto|fnumero }}</span>
+      <span>Crítico &gt; {{ umbral_actual.limite_alto|fnumero }}</span>
+    </div>
+    <p class="hero-note">{% icono "info" %} Los promedios usan el último dato válido de cada estación activa. Los niveles se calculan con umbrales configurables.</p>
+  </div>
+</section>
+
+<div class="grid grid-4 mt-2">
+  <div class="stat-card">
+    <div class="stat-top">
+      <span class="stat-label">Red de monitoreo</span>
+      <span class="stat-icon tone-teal">{% icono "stations" %}</span>
+    </div>
+    <div class="stat-value">{{ estaciones_activas }}<small>activas</small></div>
+    <div class="stat-note">{{ total_estaciones }} estaciones registradas en {{ zonas_count|default:"4" }} zonas</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top">
+      <span class="stat-label">Mediciones históricas</span>
+      <span class="stat-icon tone-blue">{% icono "database" %}</span>
+    </div>
+    <div class="stat-value">{{ total_mediciones }}</div>
+    <div class="stat-note">{{ mediciones_hoy }} registradas durante hoy</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top">
+      <span class="stat-label">Promedio {{ meta_contaminante.nombre }}</span>
+      <span class="stat-icon tone-amber">{% icono "activity" %}</span>
+    </div>
+    <div class="stat-value">{{ resumen.promedio|fvalor:contaminante_sel }}<small>{{ meta_contaminante.unidad }}</small></div>
+    <div class="stat-note">Máximo registrado: {{ resumen.maximo|fvalor:contaminante_sel }} {{ meta_contaminante.unidad }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top">
+      <span class="stat-label">Alertas activas</span>
+      <span class="stat-icon {% if resumen.criticas %}tone-red{% else %}tone-teal{% endif %}">{% icono "alert" %}</span>
+    </div>
+    <div class="stat-value">{{ resumen.criticas|length }}</div>
+    <div class="stat-note">{% if resumen.criticas %}Estaciones en nivel alto o crítico{% else %}Sin estaciones en nivel alto o crítico{% endif %}</div>
+  </div>
+</div>
+
+<div class="dash-grid mt-2">
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h3 class="card-title">Tendencia de material particulado</h3>
+        <p class="card-sub">Promedio diario de PM2.5 y PM10 en los últimos 14 días</p>
+      </div>
+      <span class="chip">{% icono "calendar" %} 14 días</span>
+    </div>
+    <div class="card-body">
+      <div class="chart-box"><canvas id="graficoSerie"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h3 class="card-title">Estaciones en alerta</h3>
+        <p class="card-sub">Nivel alto o crítico en {{ meta_contaminante.nombre }}</p>
+      </div>
+      <a class="btn btn-ghost btn-sm" href="{% url 'mapa' %}?contaminante={{ contaminante_sel }}">Ver mapa</a>
+    </div>
+    <div class="alert-list">
+      {% for fila in resumen.criticas %}
+      <div class="alert-item">
+        <span class="alert-ico {% if fila.nivel.clave == 'critico' %}critico{% endif %}">{% icono "alert" %}</span>
+        <div>
+          <strong>{{ fila.nombre }}</strong>
+          <small>{{ fila.codigo }} · {{ fila.zona|default:"Sin zona" }}</small>
+        </div>
+        <span class="badge badge-nivel" style="background:{{ fila.nivel.color }}1f;color:{{ fila.nivel.color }};border-color:{{ fila.nivel.color }}55">{{ fila.nivel.etiqueta }}</span>
+      </div>
+      {% empty %}
+      <div class="empty">
+        {% icono "check" %}
+        <strong>Sin alertas para este contaminante</strong>
+        <p>Todas las estaciones están en nivel bajo o moderado.</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="dash-grid mt-2">
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h3 class="card-title">Últimas mediciones</h3>
+        <p class="card-sub">Registros más recientes de la red</p>
+      </div>
+      <a class="btn btn-ghost btn-sm" href="{% url 'mediciones' %}">Ver todas {% icono "right" %}</a>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Estación</th>
+            <th class="num">PM2.5</th>
+            <th class="num">PM10</th>
+            <th class="num">NO₂</th>
+            <th>Fecha y hora</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for medicion in ultimas %}
+          <tr>
+            <td>
+              <div class="estacion-cell">
+                <span class="dot" style="background:{{ medicion.niveles.pm25.color }}"></span>
+                <div>
+                  <strong>{{ medicion.estacion.nombre }}</strong>
+                  <small>{{ medicion.estacion.codigo }}</small>
+                </div>
+              </div>
+            </td>
+            <td class="num"><strong>{{ medicion.pm25|fvalor:"pm25" }}</strong></td>
+            <td class="num">{{ medicion.pm10|fvalor:"pm10" }}</td>
+            <td class="num">{{ medicion.no2|fvalor:"no2" }}</td>
+            <td><span class="text-sm">{{ medicion.fecha_hora|date:"d M · H:i" }}</span></td>
+            <td class="acciones"><a class="icon-btn" href="{% url 'estacion_detalle' medicion.estacion.pk %}" title="Ver estación">{% icono "eye" %}</a></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6"><div class="empty"><strong>Sin mediciones registradas</strong><p>Registra la primera medición para comenzar.</p></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Meteorología reciente</h3>
+          <p class="card-sub">Promedios de las últimas 24 horas</p>
+        </div>
+        <span class="stat-icon tone-blue" style="width:34px;height:34px">{% icono "cloud" %}</span>
+      </div>
+      <div class="card-body">
+        <div class="weather-strip">
+          <div class="weather-cell">
+            <span>{% icono "thermometer" %} Temperatura</span>
+            <strong>{{ meteo_prom.temperatura|fnumero:1 }} °C</strong>
+            <small>Promedio 24 h</small>
+          </div>
+          <div class="weather-cell">
+            <span>{% icono "wind" %} Viento</span>
+            <strong>{{ meteo_prom.viento|fnumero:1 }} m/s</strong>
+            <small>Velocidad media</small>
+          </div>
+          <div class="weather-cell">
+            <span>{% icono "droplet" %} Humedad</span>
+            <strong>{% if meteo_reciente.0 %}{{ meteo_reciente.0.humedad_relativa|fnumero:0 }} %{% else %}—{% endif %}</strong>
+            <small>Último registro</small>
+          </div>
+        </div>
+        {% if meteo_reciente.0 %}
+        <p class="text-xs text-muted mt-2">Última observación: {{ meteo_reciente.0.estacion.nombre }} · {{ meteo_reciente.0.fecha_hora|date:"d M Y, H:i" }}</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Estaciones en el mapa</h3>
+          <p class="card-sub">Último valor de {{ meta_contaminante.nombre }}</p>
+        </div>
+        <a class="btn btn-ghost btn-sm" href="{% url 'mapa' %}?contaminante={{ contaminante_sel }}">Ampliar</a>
+      </div>
+      <div id="mapaMini" class="mini-map"></div>
+    </div>
+  </div>
+</div>
+
+{{ serie|json_script:"serie-datos" }}
+{{ estaciones_json|json_script:"estaciones-datos" }}
+{{ umbral_actual_json|json_script:"umbral-datos" }}
+{{ meta_contaminante|json_script:"meta-datos" }}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'vendor/chart.js' %}"></script>
+<script>
+  (function () {
+    const serie = JSON.parse(document.getElementById("serie-datos").textContent);
+    const etiquetas = serie.etiquetas.map(function (fecha) {
+      const d = new Date(fecha + "T00:00:00");
+      return d.toLocaleDateString("es-CO", { day: "2-digit", month: "short" });
+    });
+    new Chart(document.getElementById("graficoSerie"), {
+      type: "line",
+      data: {
+        labels: etiquetas,
+        datasets: [
+          {
+            label: "PM2.5",
+            data: serie.pm25,
+            borderColor: "#0c6f63",
+            backgroundColor: "rgba(13, 148, 136, 0.10)",
+            fill: true,
+            pointBackgroundColor: "#0c6f63",
+          },
+          {
+            label: "PM10",
+            data: serie.pm10,
+            borderColor: "#f59e0b",
+            backgroundColor: "rgba(245, 158, 11, 0.06)",
+            fill: true,
+            pointBackgroundColor: "#f59e0b",
+          },
+        ],
+      },
+      options: {
+        maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: { position: "top", align: "end" },
+          tooltip: { callbacks: { label: (ctx) => ctx.dataset.label + ": " + Aire.format(ctx.parsed.y, 1) + " µg/m³" } },
+        },
+        scales: {
+          x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } },
+          y: { beginAtZero: true, grid: { color: "#edf3f1" }, title: { display: true, text: "µg/m³", font: { size: 10 } } },
+        },
+      },
+    });
+
+    const estaciones = JSON.parse(document.getElementById("estaciones-datos").textContent);
+    const umbral = JSON.parse(document.getElementById("umbral-datos").textContent);
+    const meta = JSON.parse(document.getElementById("meta-datos").textContent);
+    const mapa = Aire.mapa("mapaMini", { zoom: 11, zoomControl: false });
+    const capa = L.featureGroup().addTo(mapa);
+    estaciones.forEach(function (fila) {
+      if (fila.lat && fila.lng) {
+        Aire.marcadorCompacto(fila, meta, umbral)
+          .bindPopup(Aire.popupEstacion(fila, meta, umbral))
+          .addTo(capa);
+      }
+    });
+    if (capa.getLayers().length) mapa.fitBounds(capa.getBounds().pad(0.12));
+  })();
+</script>
+{% endblock %}

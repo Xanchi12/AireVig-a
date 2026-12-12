@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% load static monitoreo_tags %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Registro de datos</p>
+    <h2>Mediciones de contaminantes</h2>
+    <p>Consulta, filtra y corrige las concentraciones registradas por la red. Cada medición se asocia a una estación y a una fecha y hora.</p>
+  </div>
+  <div class="page-actions">
+    {% if puede_editar %}
+    <a class="btn btn-outline" href="{% url 'importar' %}">{% icono "upload" %} Importar CSV/Excel</a>
+    <a class="btn btn-primary" href="{% url 'medicion_crear' %}">{% icono "plus" %} Nueva medición</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="filter-bar">
+  <form class="filter-form" method="get">
+    <div class="field field-auto" style="flex:1 1 200px">
+      <label for="estacion">Estación</label>
+      <select class="form-select" name="estacion" id="estacion">
+        <option value="">Todas las estaciones</option>
+        {% for est in estaciones %}
+        <option value="{{ est.pk }}" {% if filtros.estacion == est.pk|stringformat:"s" %}selected{% endif %}>{{ est.codigo }} · {{ est.nombre }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field field-sm">
+      <label for="desde">Desde</label>
+      <input class="form-control" type="date" id="desde" name="desde" value="{{ filtros.desde }}">
+    </div>
+    <div class="field field-sm">
+      <label for="hasta">Hasta</label>
+      <input class="form-control" type="date" id="hasta" name="hasta" value="{{ filtros.hasta }}">
+    </div>
+    <div class="field field-sm">
+      <label for="contaminante">Contaminante</label>
+      <select class="form-select" name="contaminante" id="contaminante">
+        <option value="">Todos</option>
+        {% for clave, meta in contaminantes.items %}
+        <option value="{{ clave }}" {% if filtros.contaminante == clave %}selected{% endif %}>{{ meta.nombre }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field field-auto">
+      <label>&nbsp;</label>
+      <div class="row">
+        <button class="btn btn-primary" type="submit">{% icono "filter" %} Filtrar</button>
+        <a class="btn btn-ghost" href="{% url 'mediciones' %}">Limpiar</a>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <div>
+      <h3 class="card-title">Registros de medición</h3>
+      <p class="card-sub">{{ total }} mediciones encontradas</p>
+    </div>
+    <span class="chip">{% icono "activity" %} PM2.5 · PM10 · gases</span>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Estación</th>
+          <th>Fecha y hora</th>
+          <th class="num">PM2.5<br><small>µg/m³</small></th>
+          <th class="num">PM10<br><small>µg/m³</small></th>
+          <th class="num">NO₂<br><small>ppm</small></th>
+          <th class="num">SO₂<br><small>ppm</small></th>
+          <th class="num">CO<br><small>ppm</small></th>
+          <th class="num">O₃<br><small>ppm</small></th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for medicion in pagina_obj %}
+        <tr>
+          <td>
+            <div class="estacion-cell">
+              <span class="dot" style="background:{{ medicion.niveles.pm25.color }}"></span>
+              <div>
+                <strong>{{ medicion.estacion.nombre }}</strong>
+                <small>{{ medicion.estacion.codigo }}</small>
+              </div>
+            </div>
+          </td>
+          <td><span class="text-sm">{{ medicion.fecha_hora|date:"d M Y" }}</span><br><small class="text-muted">{{ medicion.fecha_hora|date:"H:i" }}</small></td>
+          <td class="num"><span class="badge badge-nivel" style="background:{{ medicion.niveles.pm25.color }}1f;color:{{ medicion.niveles.pm25.color }};border-color:{{ medicion.niveles.pm25.color }}55">{{ medicion.pm25|fvalor:"pm25" }}</span></td>
+          <td class="num">{{ medicion.pm10|fvalor:"pm10" }}</td>
+          <td class="num">{{ medicion.no2|fvalor:"no2" }}</td>
+          <td class="num">{{ medicion.so2|fvalor:"so2" }}</td>
+          <td class="num">{{ medicion.co|fvalor:"co" }}</td>
+          <td class="num">{{ medicion.o3|fvalor:"o3" }}</td>
+          <td class="acciones">
+            {% if puede_editar %}
+            <a class="icon-btn" href="{% url 'medicion_editar' medicion.pk %}" title="Editar">{% icono "edit" %}</a>
+            {% endif %}
+            {% if es_admin %}
+            <form method="post" action="{% url 'medicion_eliminar' medicion.pk %}" style="display:inline" data-confirm="¿Eliminar esta medición? Esta acción no se puede deshacer.">
+              {% csrf_token %}
+              <button class="icon-btn" type="submit" title="Eliminar">{% icono "trash" %}</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="9">
+            <div class="empty">
+              {% icono "activity" %}
+              <strong>No hay mediciones con estos filtros</strong>
+              <p>Ajusta el rango de fechas o registra una nueva medición.</p>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pagina_obj.paginator.num_pages > 1 %}
+    {% include "partials/paginacion.html" %}
+  {% endif %}
+</div>
+{% endblock %}

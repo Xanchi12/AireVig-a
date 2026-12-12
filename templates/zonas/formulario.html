@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% load static monitoreo_tags %}
+
+{% block head %}
+<link rel="stylesheet" href="{% static 'vendor/leaflet.draw.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Información geográfica</p>
+    <h2>{% if modo == "editar" %}Editar zona{% else %}Nueva zona de estudio{% endif %}</h2>
+    <p>Dibuja el polígono que delimita la zona sobre el mapa. Puedes mover sus vértices después de crearlo.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-outline" href="{% url 'zonas' %}">{% icono "left" %} Volver</a>
+  </div>
+</div>
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="form-error-global">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="grid" style="grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr)">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Datos de la zona</h3>
+          <p class="card-sub">Nombre, color y descripción</p>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="form-grid" style="grid-template-columns:1fr">
+          <div class="field">
+            <label for="{{ form.nombre.id_for_label }}">Nombre *</label>
+            {{ form.nombre }}
+            {{ form.nombre.errors }}
+          </div>
+          <div class="field">
+            <label for="{{ form.descripcion.id_for_label }}">Descripción</label>
+            {{ form.descripcion }}
+            {{ form.descripcion.errors }}
+          </div>
+          <div class="field">
+            <label for="{{ form.color.id_for_label }}">Color de la zona</label>
+            <div class="row">
+              {{ form.color }}
+              <span class="text-xs text-muted">Se usa en el mapa y en los reportes.</span>
+            </div>
+            {{ form.color.errors }}
+          </div>
+        </div>
+        {{ form.poligono }}
+        {{ form.poligono.errors }}
+
+        <div class="form-actions">
+          <a class="btn btn-ghost" href="{% url 'zonas' %}">Cancelar</a>
+          <button class="btn btn-primary" type="submit">{% icono "check" %} {% if modo == "editar" %}Guardar cambios{% else %}Crear zona{% endif %}</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Delimitación del polígono</h3>
+          <p class="card-sub">Usa la herramienta de dibujo o edita los vértices existentes</p>
+        </div>
+        <span class="chip">{% icono "layers" %} <span id="estadoPoligono">Sin polígono</span></span>
+      </div>
+      <div id="mapaZona" class="map-canvas" style="height:520px"></div>
+      <div class="card-body card-body-tight">
+        <p class="text-xs text-muted">Dibuja al menos tres puntos. El polígono se guarda en formato geográfico (latitud, longitud) y se reutiliza en los mapas de contaminación.</p>
+      </div>
+    </div>
+  </div>
+</form>
+
+{% if zona %}{{ zona.poligono|json_script:"poligono-datos" }}{% else %}<script id="poligono-datos" type="application/json">[]</script>{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'vendor/leaflet.draw.js' %}"></script>
+<script>
+  (function () {
+    L.drawLocal.draw.toolbar.buttons.polygon = "Dibujar polígono";
+    L.drawLocal.draw.toolbar.actions.title = "Cancelar dibujo";
+    L.drawLocal.draw.toolbar.actions.text = "Cancelar";
+    L.drawLocal.draw.toolbar.finish.title = "Finalizar";
+    L.drawLocal.draw.toolbar.finish.text = "Finalizar";
+    L.drawLocal.edit.toolbar.actions.save.text = "Guardar";
+    L.drawLocal.edit.toolbar.actions.cancel.text = "Cancelar";
+    L.drawLocal.edit.toolbar.buttons.edit = "Editar polígono";
+    L.drawLocal.edit.toolbar.buttons.remove = "Eliminar polígono";
+
+    const datos = JSON.parse(document.getElementById("poligono-datos").textContent);
+    const input = document.getElementById("id_poligono");
+    const colorInput = document.getElementById("id_color");
+    const estado = document.getElementById("estadoPoligono");
+    const mapa = Aire.mapa("mapaZona", { zoom: 11 });
+    const dibujados = new L.FeatureGroup().addTo(mapa);
+
+    function actualizarInput() {
+      let poligono = [];
+      dibujados.eachLayer(function (capa) {
+        if (capa instanceof L.Polygon) {
+          poligono = capa.getLatLngs()[0].map(function (p) { return [p.lat, p.lng]; });
+        }
+      });
+      input.value = JSON.stringify(poligono);
+      estado.textContent = poligono.length ? poligono.length + " vértices" : "Sin polígono";
+    }
+
+    function agregarPoligono(puntos) {
+      dibujados.clearLayers();
+      const capa = L.polygon(puntos, {
+        color: colorInput.value || "#0d9488",
+        weight: 2,
+        fillColor: colorInput.value || "#0d9488",
+        fillOpacity: 0.15,
+      });
+      capa.addTo(dibujados);
+      actualizarInput();
+      mapa.fitBounds(capa.getBounds().pad(0.2));
+    }
+
+    if (datos && datos.length >= 3) agregarPoligono(datos);
+
+    const control = new L.Control.Draw({
+      position: "topleft",
+      draw: { polygon: { allowIntersection: false, showArea: true }, polyline: false, rectangle: false, circle: false, marker: false, circlemarker: false },
+      edit: { featureGroup: dibujados, edit: true, remove: true },
+    });
+    mapa.addControl(control);
+
+    mapa.on(L.Draw.Event.CREATED, function (evento) {
+      dibujados.clearLayers();
+      evento.layer.setStyle({ color: colorInput.value, fillColor: colorInput.value, fillOpacity: 0.15, weight: 2 });
+      dibujados.addLayer(evento.layer);
+      actualizarInput();
+    });
+    mapa.on(L.Draw.Event.EDITED, actualizarInput);
+    mapa.on(L.Draw.Event.DELETED, actualizarInput);
+
+    colorInput.addEventListener("input", function () {
+      dibujados.eachLayer(function (capa) {
+        capa.setStyle({ color: colorInput.value, fillColor: colorInput.value });
+      });
+    });
+
+    actualizarInput();
+  })();
+</script>
+{% endblock %}

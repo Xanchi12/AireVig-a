@@ -1,0 +1,414 @@
+{% extends "base.html" %}
+{% load static monitoreo_tags %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Análisis espacial</p>
+    <h2>Mapa de contaminación</h2>
+    <p>Distribución estimada de contaminantes a partir de las mediciones de la red. La superficie se genera por interpolación IDW; los valores medidos se muestran en cada estación.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-outline" href="{% url 'reportes' %}?tipo=contaminante&contaminante={{ contaminante_sel }}">{% icono "report" %} Generar reporte</a>
+  </div>
+</div>
+
+<div class="map-layout">
+  <aside class="map-panel">
+    <div class="card">
+      <div class="card-head" style="padding:15px 16px 10px">
+        <div>
+          <h3 class="card-title">Filtros del mapa</h3>
+          <p class="card-sub">Contaminante y fecha de análisis</p>
+        </div>
+        <span class="stat-icon tone-teal" style="width:32px;height:32px">{% icono "filter" %}</span>
+      </div>
+      <div class="card-body">
+        <div class="field">
+          <label for="filtroContaminante">Contaminante</label>
+          <select class="form-select" id="filtroContaminante">
+            {% for clave, meta in contaminantes.items %}
+            <option value="{{ clave }}" {% if clave == contaminante_sel %}selected{% endif %}>{{ meta.nombre }} · {{ meta.nombre_largo }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="filtroFecha">Fecha de corte</label>
+          <input class="form-control" type="date" id="filtroFecha" value="{{ fecha_sel|date:'Y-m-d' }}" max="{% now 'Y-m-d' %}">
+          <span class="help">Se usa la última medición de cada estación hasta esta fecha.</span>
+        </div>
+        <div class="field">
+          <label>Capa de análisis</label>
+          <div class="segmented" id="selectorCapa" style="width:100%">
+            <button type="button" class="activo" data-capa="idw" style="flex:1">{% icono "layers" %} IDW</button>
+            <button type="button" data-capa="calor" style="flex:1">{% icono "activity" %} Calor</button>
+            <button type="button" data-capa="ninguna" style="flex:1">{% icono "eye" %} Ocultar</button>
+          </div>
+        </div>
+        <div class="switch-row" style="padding:8px 0">
+          <span>Estaciones</span>
+          <label class="switch"><input type="checkbox" id="toggleEstaciones" checked><i></i></label>
+        </div>
+        <div class="switch-row" style="padding:8px 0">
+          <span>Zonas de estudio</span>
+          <label class="switch"><input type="checkbox" id="toggleZonas" checked><i></i></label>
+        </div>
+        <button class="btn btn-primary btn-block mt-1" type="button" id="btnActualizar">{% icono "refresh" %} Actualizar mapa</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head" style="padding:15px 16px 10px">
+        <div>
+          <h3 class="card-title">Resumen</h3>
+          <p class="card-sub" id="resumenSub">Últimos datos por estación</p>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="map-stats">
+          <div class="map-stat"><span>Promedio</span><strong id="statPromedio">{{ stats.promedio|fvalor:contaminante_sel }}</strong><small id="statUnidad">{{ meta_contaminante.unidad }}</small></div>
+          <div class="map-stat"><span>Máximo</span><strong id="statMaximo">{{ stats.maximo|fvalor:contaminante_sel }}</strong><small>{{ meta_contaminante.unidad }}</small></div>
+          <div class="map-stat"><span>Mínimo</span><strong id="statMinimo">{{ stats.minimo|fvalor:contaminante_sel }}</strong><small>{{ meta_contaminante.unidad }}</small></div>
+          <div class="map-stat"><span>Estaciones</span><strong id="statConDato">{{ stats.con_dato }}</strong><small>con dato</small></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head" style="padding:15px 16px 10px">
+        <div>
+          <h3 class="card-title">Escala de niveles</h3>
+          <p class="card-sub" id="escalaSub">Umbrales configurados</p>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="map-legend" id="leyendaMapa"></div>
+      </div>
+    </div>
+
+    <div class="map-note">
+      {% icono "info" %}
+      <span>La superficie coloreada es una <strong>estimación por interpolación</strong> y no una medición directa. Los puntos muestran los valores reales registrados en cada estación.</span>
+    </div>
+  </aside>
+
+  <div class="card map-card">
+    <div class="card-head">
+      <div>
+        <h3 class="card-title" id="tituloMapa">{{ meta_contaminante.nombre_largo }}</h3>
+        <p class="card-sub" id="subtituloMapa">Última medición disponible · {{ fecha_sel|date:"d \d\e F \d\e Y" }}</p>
+      </div>
+      <div class="map-toolbar">
+        <span class="chip" id="chipUnidad">{% icono "activity" %} <span id="chipUnidadTexto">{{ meta_contaminante.unidad }}</span></span>
+        <button class="btn btn-ghost btn-sm" type="button" id="btnCentrar">{% icono "refresh" %} Centrar</button>
+      </div>
+    </div>
+    <div class="map-wrap">
+      <div id="mapaContaminacion" class="map-canvas map-canvas-lg"></div>
+      <div class="map-loading" id="cargandoMapa" hidden>Actualizando datos…</div>
+    </div>
+  </div>
+</div>
+
+{{ filas_json|json_script:"datos-mapa" }}
+{{ zonas_json|json_script:"datos-zonas" }}
+{{ umbrales_json|json_script:"datos-umbrales" }}
+{{ contaminantes|json_script:"datos-contaminantes" }}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const mapaBase = Aire.mapa("mapaContaminacion", { zoom: 11 });
+    const capaEstaciones = L.featureGroup().addTo(mapaBase);
+    const capaZonas = L.featureGroup().addTo(mapaBase);
+    let datos = JSON.parse(document.getElementById("datos-mapa").textContent);
+    const zonas = JSON.parse(document.getElementById("datos-zonas").textContent);
+    const umbrales = JSON.parse(document.getElementById("datos-umbrales").textContent);
+    const contaminantes = JSON.parse(document.getElementById("datos-contaminantes").textContent);
+    let clave = "{{ contaminante_sel }}";
+    let meta = contaminantes[clave];
+    let umbral = umbrales[clave];
+    let modoCapa = "idw";
+    let ajustado = false;
+
+    const canvasLayer = L.Layer.extend({
+      initialize: function () {
+        this._canvas = null;
+        this._datos = [];
+        this._modo = "idw";
+      },
+      onAdd: function (mapa) {
+        this._mapa = mapa;
+        this._canvas = L.DomUtil.create("canvas", "idw-canvas");
+        this._canvas.style.position = "absolute";
+        this._canvas.style.pointerEvents = "none";
+        this._canvas.style.zIndex = 200;
+        mapa.getPanes().overlayPane.appendChild(this._canvas);
+        mapa.on("moveend zoomend resize", this._reset, this);
+        this._reset();
+      },
+      onRemove: function (mapa) {
+        mapa.off("moveend zoomend resize", this._reset, this);
+        if (this._canvas) L.DomUtil.remove(this._canvas);
+        this._canvas = null;
+      },
+      setData: function (filas, umbralActual, modo) {
+        this._datos = filas;
+        this._umbral = umbralActual;
+        this._modo = modo;
+        this._reset();
+      },
+      _reset: function () {
+        if (!this._mapa || !this._canvas) return;
+        const tam = this._mapa.getSize();
+        const esquina = this._mapa.containerPointToLayerPoint([0, 0]);
+        L.DomUtil.setPosition(this._canvas, esquina);
+        this._canvas.width = Math.max(1, Math.floor(tam.x));
+        this._canvas.height = Math.max(1, Math.floor(tam.y));
+        this._dibujar();
+      },
+      _color: function (valor, umbralActual) {
+        if (!umbralActual || valor === null) return [148, 163, 184];
+        const verde = [22, 163, 74];
+        const amarillo = [234, 179, 8];
+        const naranja = [249, 115, 22];
+        const rojo = [220, 38, 38];
+        const mezcla = function (a, b, t) {
+          const f = Math.max(0, Math.min(1, t));
+          return [
+            Math.round(a[0] + (b[0] - a[0]) * f),
+            Math.round(a[1] + (b[1] - a[1]) * f),
+            Math.round(a[2] + (b[2] - a[2]) * f),
+          ];
+        };
+        if (valor <= umbralActual.bajo) return verde;
+        if (valor <= umbralActual.medio) {
+          const t = (valor - umbralActual.bajo) / Math.max(1e-9, umbralActual.medio - umbralActual.bajo);
+          return mezcla(verde, amarillo, t);
+        }
+        if (valor <= umbralActual.alto) {
+          const t = (valor - umbralActual.medio) / Math.max(1e-9, umbralActual.alto - umbralActual.medio);
+          return mezcla(amarillo, naranja, t);
+        }
+        const t = (valor - umbralActual.alto) / Math.max(1e-9, umbralActual.alto * 0.5);
+        return mezcla(naranja, rojo, t);
+      },
+      _dibujar: function () {
+        if (!this._canvas || !this._mapa) return;
+        const ctx = this._canvas.getContext("2d");
+        const ancho = this._canvas.width;
+        const alto = this._canvas.height;
+        ctx.clearRect(0, 0, ancho, alto);
+        if (this._modo === "ninguna" || !this._datos.length) return;
+
+        const estaciones = this._datos.filter(function (e) { return e.valor !== null && e.valor !== undefined; });
+        if (!estaciones.length) return;
+
+        if (this._modo === "calor") {
+          const maximo = Math.max.apply(null, estaciones.map(function (e) { return e.valor; })) || 1;
+          const ctxCalor = ctx;
+          ctxCalor.globalCompositeOperation = "source-over";
+          estaciones.forEach(function (est) {
+            const punto = this._mapa.latLngToContainerPoint([est.lat, est.lng]);
+            const color = this._color(est.valor, this._umbral);
+            const radio = Math.max(90, Math.min(ancho, alto) * 0.35);
+            const gradiente = ctxCalor.createRadialGradient(punto.x, punto.y, 0, punto.x, punto.y, radio);
+            const intensidad = Math.min(0.62, 0.22 + 0.5 * (est.valor / maximo));
+            gradiente.addColorStop(0, "rgba(" + color[0] + "," + color[1] + "," + color[2] + "," + intensidad + ")");
+            gradiente.addColorStop(1, "rgba(" + color[0] + "," + color[1] + "," + color[2] + ",0)");
+            ctxCalor.fillStyle = gradiente;
+            ctxCalor.beginPath();
+            ctxCalor.arc(punto.x, punto.y, radio, 0, Math.PI * 2);
+            ctxCalor.fill();
+          }, this);
+          return;
+        }
+
+        // IDW: se calcula en una cuadrícula de baja resolución y se escala con suavizado.
+        const factor = 4;
+        const anchoBajo = Math.max(2, Math.floor(ancho / factor));
+        const altoBajo = Math.max(2, Math.floor(alto / factor));
+        const temporal = document.createElement("canvas");
+        temporal.width = anchoBajo;
+        temporal.height = altoBajo;
+        const ctxTemporal = temporal.getContext("2d");
+        const imagen = ctxTemporal.createImageData(anchoBajo, altoBajo);
+        const pixeles = imagen.data;
+        const latFactor = Math.cos((estaciones[0].lat * Math.PI) / 180);
+        const puntos = estaciones.map(function (e) {
+          return { lat: e.lat, lng: e.lng * latFactor, valor: e.valor };
+        });
+
+        for (let y = 0; y < altoBajo; y++) {
+          const latlng = this._mapa.containerPointToLatLng([ancho / 2, (y * factor) + factor / 2]);
+          for (let x = 0; x < anchoBajo; x++) {
+            const punto = this._mapa.containerPointToLatLng([(x * factor) + factor / 2, (y * factor) + factor / 2]);
+            let numerador = 0;
+            let denominador = 0;
+            for (let i = 0; i < puntos.length; i++) {
+              const dLat = (punto.lat - puntos[i].lat);
+              const dLng = (punto.lng * latFactor - puntos[i].lng);
+              const distancia2 = dLat * dLat + dLng * dLng;
+              if (distancia2 < 1e-12) {
+                numerador = puntos[i].valor;
+                denominador = 1;
+                break;
+              }
+              const peso = 1 / distancia2;
+              numerador += peso * puntos[i].valor;
+              denominador += peso;
+            }
+            const valor = denominador ? numerador / denominador : 0;
+            const color = this._color(valor, this._umbral);
+            const indice = (y * anchoBajo + x) * 4;
+            pixeles[indice] = color[0];
+            pixeles[indice + 1] = color[1];
+            pixeles[indice + 2] = color[2];
+            pixeles[indice + 3] = 120;
+          }
+        }
+        ctxTemporal.putImageData(imagen, 0, 0);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(temporal, 0, 0, anchoBajo, altoBajo, 0, 0, ancho, alto);
+      },
+    });
+
+    const capaInterpolada = new canvasLayer();
+    capaInterpolada.addTo(mapaBase);
+
+    function pintarZonas() {
+      capaZonas.clearLayers();
+      zonas.forEach(function (zona) {
+        if (!zona.poligono || zona.poligono.length < 3) return;
+        const poligono = L.polygon(zona.poligono, {
+          color: zona.color,
+          weight: 1.6,
+          dashArray: "5 4",
+          fillColor: zona.color,
+          fillOpacity: 0.04,
+        });
+        poligono.bindTooltip(zona.nombre, { sticky: true, direction: "top" });
+        poligono.bindPopup('<div class="popup-title">' + zona.nombre + '</div><div class="popup-sub">' + (zona.descripcion || "") + '</div>');
+        capaZonas.addLayer(poligono);
+      });
+    }
+
+    function pintarEstaciones() {
+      capaEstaciones.clearLayers();
+      const detallado = mapaBase.getZoom() >= 13;
+      datos.forEach(function (fila) {
+        const marcador = detallado
+          ? Aire.marcadorEstacion(fila, meta, umbral)
+          : Aire.marcadorCompacto(fila, meta, umbral);
+        marcador.bindPopup(Aire.popupEstacion(fila, meta, umbral)).addTo(capaEstaciones);
+      });
+      if (!ajustado && capaEstaciones.getLayers().length) {
+        mapaBase.fitBounds(capaEstaciones.getBounds().pad(0.18));
+        ajustado = true;
+      }
+    }
+
+    function pintarLeyenda() {
+      if (!umbral) return;
+      const filas = [
+        { nombre: "Bajo", color: "#16a34a", rango: "≤ " + Aire.format(umbral.bajo, meta.decimales) },
+        { nombre: "Moderado", color: "#eab308", rango: "≤ " + Aire.format(umbral.medio, meta.decimales) },
+        { nombre: "Alto", color: "#f97316", rango: "≤ " + Aire.format(umbral.alto, meta.decimales) },
+        { nombre: "Crítico", color: "#dc2626", rango: "> " + Aire.format(umbral.alto, meta.decimales) },
+      ];
+      document.getElementById("leyendaMapa").innerHTML = filas.map(function (fila) {
+        return '<div class="legend-row"><span class="legend-swatch" style="background:' + fila.color + '"></span><span>' + fila.nombre + '</span><strong>' + fila.rango + '</strong></div>';
+      }).join("");
+      document.getElementById("escalaSub").textContent = "Unidad: " + (umbral.unidad || meta.unidad);
+    }
+
+    function actualizarResumen(stats) {
+      document.getElementById("statPromedio").textContent = Aire.format(stats.promedio, meta.decimales);
+      document.getElementById("statMaximo").textContent = Aire.format(stats.maximo, meta.decimales);
+      document.getElementById("statMinimo").textContent = Aire.format(stats.minimo, meta.decimales);
+      document.getElementById("statConDato").textContent = stats.con_dato;
+      document.getElementById("statUnidad").textContent = meta.unidad;
+      document.querySelectorAll(".map-stat small:not(#statUnidad)").forEach(function (el) { el.textContent = meta.unidad; });
+      document.getElementById("chipUnidadTexto").textContent = meta.unidad;
+    }
+
+    function actualizarCabecera() {
+      document.getElementById("tituloMapa").textContent = meta.nombre_largo;
+      document.getElementById("subtituloMapa").textContent = "Última medición disponible · " + new Date(document.getElementById("filtroFecha").value + "T00:00:00").toLocaleDateString("es-CO", { day: "2-digit", month: "long", year: "numeric" });
+      document.getElementById("resumenSub").textContent = "Estaciones con dato de " + meta.nombre;
+    }
+
+    function aplicarDatos(nuevos, stats, umbralNuevo) {
+      datos = nuevos;
+      umbral = umbralNuevo || umbral;
+      pintarEstaciones();
+      pintarLeyenda();
+      actualizarResumen(stats);
+      actualizarCabecera();
+      capaInterpolada.setData(datos, umbral, modoCapa);
+    }
+
+    function consultar() {
+      const fecha = document.getElementById("filtroFecha").value;
+      const cargando = document.getElementById("cargandoMapa");
+      cargando.hidden = false;
+      const url = "{% url 'api_mapa' %}?contaminante=" + encodeURIComponent(clave) + "&fecha=" + encodeURIComponent(fecha);
+      fetch(url, { headers: { "X-Requested-With": "XMLHttpRequest" } })
+        .then(function (respuesta) {
+          if (!respuesta.ok) throw new Error("Error al consultar");
+          return respuesta.json();
+        })
+        .then(function (json) {
+          meta = contaminantes[json.contaminante];
+          aplicarDatos(json.estaciones, json.stats, json.umbrales);
+          const params = new URLSearchParams(window.location.search);
+          params.set("contaminante", clave);
+          params.set("fecha", fecha);
+          window.history.replaceState({}, "", "?" + params.toString());
+        })
+        .catch(function () {
+          alert("No se pudieron actualizar los datos del mapa. Intenta de nuevo.");
+        })
+        .finally(function () { cargando.hidden = true; });
+    }
+
+    pintarZonas();
+    pintarEstaciones();
+    pintarLeyenda();
+    capaInterpolada.setData(datos, umbral, modoCapa);
+    mapaBase.on("zoomend", pintarEstaciones);
+
+    document.getElementById("filtroContaminante").addEventListener("change", function (evento) {
+      clave = evento.target.value;
+      meta = contaminantes[clave];
+      umbral = umbrales[clave];
+      consultar();
+    });
+    document.getElementById("filtroFecha").addEventListener("change", consultar);
+    document.getElementById("btnActualizar").addEventListener("click", consultar);
+
+    document.querySelectorAll("#selectorCapa button").forEach(function (boton) {
+      boton.addEventListener("click", function () {
+        document.querySelectorAll("#selectorCapa button").forEach(function (b) { b.classList.remove("activo"); });
+        boton.classList.add("activo");
+        modoCapa = boton.dataset.capa;
+        capaInterpolada.setData(datos, umbral, modoCapa);
+      });
+    });
+
+    document.getElementById("toggleEstaciones").addEventListener("change", function (evento) {
+      if (evento.target.checked) mapaBase.addLayer(capaEstaciones); else mapaBase.removeLayer(capaEstaciones);
+    });
+    document.getElementById("toggleZonas").addEventListener("change", function (evento) {
+      if (evento.target.checked) mapaBase.addLayer(capaZonas); else mapaBase.removeLayer(capaZonas);
+    });
+    document.getElementById("btnCentrar").addEventListener("click", function () {
+      if (capaEstaciones.getLayers().length) mapaBase.fitBounds(capaEstaciones.getBounds().pad(0.18));
+    });
+
+    window.addEventListener("resize", function () { capaInterpolada._reset(); });
+  })();
+</script>
+{% endblock %}

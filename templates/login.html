@@ -1,0 +1,103 @@
+{% load static monitoreo_tags %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Iniciar sesión · AireVigía</title>
+  <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+<div class="login-page">
+  <aside class="login-aside">
+    <div class="login-brand">
+      <span class="brand-mark">{% icono "wind" %}</span>
+      <div>
+        <strong>AireVigía</strong>
+        <small>Monitoreo ambiental</small>
+      </div>
+    </div>
+
+    <div class="login-hero">
+      <h1>Respira datos.<br>Decide con <em>evidencia</em>.</h1>
+      <p>Plataforma para registrar, analizar y visualizar la calidad del aire de una región: estaciones, contaminantes, meteorología y modelos espaciales en un solo lugar.</p>
+
+      <div class="login-features">
+        <div class="login-feature">
+          <span class="lf-icon">{% icono "map" %}</span>
+          <div>
+            <strong>Mapas de contaminación</strong>
+            <small>Interpolación IDW y mapas de calor por contaminante y fecha.</small>
+          </div>
+        </div>
+        <div class="login-feature">
+          <span class="lf-icon">{% icono "cube" %}</span>
+          <div>
+            <strong>Modelo 3D del terreno</strong>
+            <small>Visualiza elevaciones y estaciones en tres dimensiones.</small>
+          </div>
+        </div>
+        <div class="login-feature">
+          <span class="lf-icon">{% icono "report" %}</span>
+          <div>
+            <strong>Análisis y reportes</strong>
+            <small>Compara periodos, identifica zonas críticas y exporta resultados.</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="login-foot">Proyecto académico · Datos de demostración de Bogotá D.C.</p>
+  </aside>
+
+  <main class="login-main">
+    <div class="login-card">
+      <h2>Bienvenido</h2>
+      <p>Ingresa con tu cuenta para acceder al panel de monitoreo.</p>
+
+      {% if form.non_field_errors %}
+      <div class="login-error">
+        {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+      </div>
+      {% endif %}
+
+      <form method="post" action="{% url 'login' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}">
+        {% csrf_token %}
+        <div class="field">
+          <label for="{{ form.username.id_for_label }}">Usuario</label>
+          {{ form.username }}
+          {% if form.username.errors %}<ul class="errorlist">{% for error in form.username.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+        <div class="field">
+          <label for="{{ form.password.id_for_label }}">Contraseña</label>
+          {{ form.password }}
+          {% if form.password.errors %}<ul class="errorlist">{% for error in form.password.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Ingresar al sistema {% icono "right" %}</button>
+      </form>
+
+      <div class="demo-users">
+        <span>Cuentas de demostración</span>
+        <div class="demo-grid">
+          <button class="demo-chip" type="button" data-user="admin" data-pass="admin123"><strong>Admin</strong><small>admin123</small></button>
+          <button class="demo-chip" type="button" data-user="tecnico" data-pass="tecnico123"><strong>Técnico</strong><small>tecnico123</small></button>
+          <button class="demo-chip" type="button" data-user="analista" data-pass="analista123"><strong>Analista</strong><small>analista123</small></button>
+          <button class="demo-chip" type="button" data-user="consulta" data-pass="consulta123"><strong>Consulta</strong><small>consulta123</small></button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+  document.querySelectorAll(".demo-chip").forEach(function (chip) {
+    chip.addEventListener("click", function () {
+      document.getElementById("id_username").value = chip.dataset.user;
+      document.getElementById("id_password").value = chip.dataset.pass;
+      document.getElementById("id_password").focus();
+    });
+  });
+</script>
+</body>
+</html>

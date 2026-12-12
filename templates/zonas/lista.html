@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% load static monitoreo_tags %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Información geográfica</p>
+    <h2>Zonas de estudio</h2>
+    <p>Delimita las áreas de análisis y agrupa las estaciones de monitoreo. Las zonas se superponen en los mapas para contextualizar los resultados.</p>
+  </div>
+  {% if es_admin %}
+  <div class="page-actions">
+    <a class="btn btn-primary" href="{% url 'zona_crear' %}">{% icono "plus" %} Nueva zona</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="grid" style="grid-template-columns:minmax(0,1.5fr) minmax(300px,.7fr)">
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h3 class="card-title">Mapa de zonas</h3>
+        <p class="card-sub">Polígonos delimitados y estaciones asociadas</p>
+      </div>
+      <span class="chip">{% icono "layers" %} {{ zonas|length }} zonas</span>
+    </div>
+    <div id="mapaZonas" class="map-canvas" style="height:560px"></div>
+  </div>
+
+  <div class="stack">
+    {% for zona in zonas %}
+    <div class="card">
+      <div class="card-body" style="padding:15px">
+        <div class="row" style="align-items:flex-start">
+          <span class="zone-swatch" style="background:{{ zona.color }};height:38px"></span>
+          <div style="flex:1;min-width:0">
+            <strong style="font-size:14px">{{ zona.nombre }}</strong>
+            <p class="text-xs text-muted mt-1">{{ zona.descripcion|default:"Sin descripción" }}</p>
+          </div>
+          <span class="badge badge-soft">{{ zona.total_estaciones }} est.</span>
+        </div>
+        <div class="row mt-2" style="gap:6px">
+          <span class="chip">{% icono "pin" %} {{ zona.poligono|length }} vértices</span>
+          {% if es_admin %}<a class="btn btn-outline btn-sm" href="{% url 'zona_editar' zona.pk %}">{% icono "edit" %} Editar</a>{% endif %}
+        </div>
+      </div>
+    </div>
+    {% empty %}
+    <div class="card"><div class="empty">{% icono "layers" %}<strong>Sin zonas registradas</strong><p>Crea una zona y dibuja su polígono sobre el mapa.</p></div></div>
+    {% endfor %}
+
+    <div class="card">
+      <div class="card-head"><h3 class="card-title">¿Cómo se usan?</h3></div>
+      <div class="card-body">
+        <p class="text-sm text-muted">Las zonas permiten agrupar estaciones y comparar la contaminación entre sectores. También sirven como referencia visual en los mapas de interpolación y en los reportes.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+{{ zonas_json|json_script:"zonas-datos" }}
+{{ estaciones_json|json_script:"estaciones-datos" }}
+{{ umbrales_json|json_script:"umbrales-datos" }}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const zonas = JSON.parse(document.getElementById("zonas-datos").textContent);
+    const estaciones = JSON.parse(document.getElementById("estaciones-datos").textContent);
+    const umbrales = JSON.parse(document.getElementById("umbrales-datos").textContent);
+    const meta = { nombre: "PM2.5", unidad: "µg/m³", decimales: 1 };
+    const mapa = Aire.mapa("mapaZonas", { zoom: 11 });
+    const capa = L.featureGroup().addTo(mapa);
+
+    zonas.forEach(function (zona) {
+      if (!zona.poligono || zona.poligono.length < 3) return;
+      const poligono = L.polygon(zona.poligono, {
+        color: zona.color,
+        weight: 2,
+        fillColor: zona.color,
+        fillOpacity: 0.1,
+      }).addTo(capa);
+      poligono.bindPopup(
+        '<div class="popup-title">' + zona.nombre + '</div>' +
+        '<div class="popup-sub">' + (zona.descripcion || "") + '</div>' +
+        '<div class="popup-grid"><span>Estaciones</span><strong>' + zona.estaciones + '</strong></div>'
+      );
+    });
+
+    estaciones.forEach(function (fila) {
+      Aire.marcadorCompacto(fila, meta, umbrales.pm25)
+        .bindPopup(Aire.popupEstacion(fila, meta, umbrales.pm25))
+        .addTo(capa);
+    });
+
+    if (capa.getLayers().length) mapa.fitBounds(capa.getBounds().pad(0.1));
+  })();
+</script>
+{% endblock %}

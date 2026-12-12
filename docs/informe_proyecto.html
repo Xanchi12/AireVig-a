@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Informe del proyecto · AireVigía</title>
+<style>
+  @page { size: A4; margin: 20mm 17mm 18mm 17mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", Calibri, Arial, sans-serif;
+    font-size: 10.5pt; line-height: 1.55; color: #1e293b;
+    margin: 0 auto; max-width: 190mm; padding: 10mm 0 24mm;
+  }
+  h1, h2, h3, h4 { color: #0f172a; line-height: 1.25; margin: 0 0 .5em; }
+  h1 { font-size: 17pt; margin-top: 1.6em; padding-bottom: .25em; border-bottom: 2.5px solid #0d9488; }
+  h2 { font-size: 12.5pt; margin-top: 1.5em; color: #0d9488; }
+  h3 { font-size: 11pt; margin-top: 1.2em; }
+  p { margin: 0 0 .75em; text-align: justify; }
+  ul, ol { margin: 0 0 .9em 1.3em; padding: 0; }
+  li { margin-bottom: .3em; }
+  table { border-collapse: collapse; width: 100%; margin: .8em 0 1.2em; font-size: 9.5pt; page-break-inside: avoid; }
+  th, td { border: 1px solid #cbd5e1; padding: 5px 7px; vertical-align: top; text-align: left; }
+  th { background: #f1f5f9; font-weight: 600; }
+  tbody tr:nth-child(even) { background: #fafafa; }
+  code, pre { font-family: Consolas, "Courier New", monospace; }
+  code { font-size: 9pt; background: #f1f5f9; padding: 1px 4px; border-radius: 3px; }
+  pre { background: #0f172a; color: #e2e8f0; padding: 10px 12px; border-radius: 6px;
+        font-size: 8.5pt; line-height: 1.45; overflow-x: auto; page-break-inside: avoid; }
+  pre code { background: none; color: inherit; padding: 0; }
+  .cover { min-height: 245mm; display: flex; flex-direction: column; justify-content: space-between;
+           page-break-after: always; padding: 10mm 0 6mm; }
+  .cover .top { border-top: 6px solid #0d9488; padding-top: 14mm; }
+  .cover .kicker { letter-spacing: .18em; text-transform: uppercase; font-size: 8.5pt; color: #0d9488; font-weight: 700; }
+  .cover h1.title { font-size: 30pt; border: none; margin: .25em 0 .1em; letter-spacing: -.02em; }
+  .cover .subtitle { font-size: 13pt; color: #475569; margin-bottom: 10mm; }
+  .cover .meta { display: table; font-size: 10pt; }
+  .cover .meta div { display: table-row; }
+  .cover .meta span { display: table-cell; padding: 2px 16px 2px 0; }
+  .cover .meta span:first-child { color: #64748b; }
+  .note { background: #f0fdfa; border-left: 4px solid #0d9488; padding: 10px 14px; margin: 1em 0;
+          font-size: 9.5pt; page-break-inside: avoid; }
+  .warn { background: #fffbeb; border-left: 4px solid #f59e0b; padding: 10px 14px; margin: 1em 0;
+          font-size: 9.5pt; page-break-inside: avoid; }
+  .arch { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px;
+          margin: 1.2em 0 .4em; page-break-inside: avoid; }
+  .arch .node { border: 1.5px solid #0d9488; background: #f0fdfa; border-radius: 6px;
+                padding: 8px 10px; font-size: 8.5pt; font-weight: 600; text-align: center; }
+  .arch .arrow { color: #0d9488; font-weight: 700; font-size: 12pt; }
+  .arch-cap { text-align: center; font-size: 8.5pt; color: #64748b; margin-bottom: 1.2em; }
+  .toc { columns: 2; column-gap: 12mm; font-size: 10pt; }
+  .toc div { margin-bottom: 4px; break-inside: avoid; }
+  .toc a { color: #334155; text-decoration: none; }
+  .toc .num { color: #0d9488; font-weight: 700; display: inline-block; width: 2.2em; }
+  .pagebreak { page-break-before: always; }
+  .badge { display: inline-block; padding: 1px 7px; border-radius: 10px; font-size: 8pt; font-weight: 600; color: #fff; }
+  .b-low { background: #16a34a; } .b-mod { background: #eab308; color:#3f2f00; }
+  .b-high { background: #f97316; } .b-crit { background: #dc2626; }
+  footer { margin-top: 3em; padding-top: 1em; border-top: 1px solid #cbd5e1;
+           font-size: 8.5pt; color: #64748b; text-align: center; }
+  @media print { a { color: inherit; text-decoration: none; } }
+</style>
+</head>
+<body>
+
+<!-- ============ PORTADA ============ -->
+<section class="cover">
+  <div class="top">
+    <div class="kicker">Proyecto académico · Desarrollo de software</div>
+    <h1 class="title">AireVigía</h1>
+    <div class="subtitle">Sistema web para el registro, análisis y visualización<br>de la calidad del aire en Bogotá D.C.</div>
+    <div class="meta">
+      <div><span>Autor</span><span>Braulio Alejandro Jiménez</span></div>
+      <div><span>Tipo de documento</span><span>Informe técnico del proyecto</span></div>
+      <div><span>Fecha</span><span>10 de diciembre de 2026</span></div>
+      <div><span>Tecnologías</span><span>Python 3.14 · Django 6.1 · SQLite · Leaflet · Chart.js · Three.js</span></div>
+      <div><span>Despliegue</span><span>AWS Academy · EC2 t3.micro · Ubuntu · Nginx · Gunicorn</span></div>
+      <div><span>URL de demostración</span><span>http://52.22.46.176</span></div>
+    </div>
+  </div>
+  <div class="note">
+    <strong>Nota sobre los datos.</strong> Las mediciones incluidas en el sistema son simuladas y
+    tienen fines exclusivamente demostrativos. No representan mediciones oficiales de ninguna
+    autoridad ambiental ni deben usarse para tomar decisiones sobre salud pública.
+  </div>
+</section>
+
+<!-- ============ RESUMEN ============ -->
+<h1 id="resumen">Resumen ejecutivo</h1>
+<p>
+  AireVigía es una aplicación web desarrollada con Python y Django que permite registrar, analizar
+  y comunicar la calidad del aire de una ciudad. El sistema cubre el ciclo completo del dato
+  ambiental: captura de mediciones de seis contaminantes (PM2.5, PM10, NO₂, SO₂, CO y O₃) y de
+  variables meteorológicas, clasificación automática por umbrales configurables, interpolación
+  geoespacial para generar superficies de contaminación, comparación entre periodos, generación de
+  reportes y consulta pública por roles.
+</p>
+<p>
+  La aplicación se organiza en seis entidades de datos, 29 vistas HTTP y un cliente que utiliza
+  Leaflet para la cartografía, Chart.js para las series temporales y Three.js para un modelo
+  tridimensional del terreno. La interpolación por distancia inversa ponderada (IDW) se calcula en
+  el navegador sobre una cuadrícula de baja resolución y se escala con suavizado, lo que permite
+  visualizar la superficie sin coste de servidor. El sistema se desplegó en una instancia EC2 de
+  AWS Academy con Nginx como proxy inverso y Gunicorn administrado por systemd.
+</p>
+<p>
+  El resultado es una plataforma funcional, autocontenida y de bajo costo operativo, verificada
+  mediante pruebas de humo sobre 24 rutas (todas con respuesta 200) y con datos de demostración de
+  45 días para 10 estaciones distribuidas en 4 zonas de la ciudad.
+</p>
+
+<!-- ============ ÍNDICE ============ -->
+<h2>Contenido</h2>
+<div class="toc">
+  <div><span class="num">1</span><a href="#s1">Introducción</a></div>
+  <div><span class="num">2</span><a href="#s2">Marco de referencia</a></div>
+  <div><span class="num">3</span><a href="#s3">Requisitos</a></div>
+  <div><span class="num">4</span><a href="#s4">Arquitectura del sistema</a></div>
+  <div><span class="num">5</span><a href="#s5">Modelo de datos</a></div>
+  <div><span class="num">6</span><a href="#s6">Funcionalidades</a></div>
+  <div><span class="num">7</span><a href="#s7">Seguridad y control de acceso</a></div>
+  <div><span class="num">8</span><a href="#s8">Lógica de análisis</a></div>
+  <div><span class="num">9</span><a href="#s9">Pruebas y verificación</a></div>
+  <div><span class="num">10</span><a href="#s10">Despliegue en AWS</a></div>
+  <div><span class="num">11</span><a href="#s11">Resultados</a></div>
+  <div><span class="num">12</span><a href="#s12">Limitaciones</a></div>
+  <div><span class="num">13</span><a href="#s13">Conclusiones</a></div>
+  <div><span class="num">14</span><a href="#s14">Trabajo futuro</a></div>
+  <div><span class="num">15</span><a href="#s15">Referencias</a></div>
+  <div><span class="num">A</span><a href="#anexos">Anexos</a></div>
+</div>
+
+<!-- ============ 1 ============ -->
+<h1 id="s1">1. Introducción</h1>
+
+<h2>1.1 Planteamiento del problema</h2>
+<p>
+  La contaminación atmosférica urbana es un fenómeno que combina fuentes móviles, industria,
+  material particulado resuspendido y condiciones meteorológicas. Su seguimiento exige manejar
+  grandes volúmenes de datos heterogéneos —concentraciones, coordenadas, elevaciones y variables
+  climáticas— y traducirlos en información comprensible para públicos distintos: técnicos que
+  registran datos, analistas que interpretan tendencias, autoridades que priorizan intervenciones y
+  ciudadanos que consultan el estado del aire.
+</p>
+<p>
+  Las herramientas de oficina no permiten resolver de forma integrada la captura validada, el
+  análisis geoespacial y la publicación por roles. Esto suele fragmentar el flujo de trabajo en
+  hojas de cálculo aisladas, sin trazabilidad ni control de acceso. AireVigía se plantea como una
+  respuesta a esa fragmentación: un sistema único, con base de datos relacional, validaciones en el
+  servidor y una interfaz web que reutiliza la misma lógica de clasificación en todos sus módulos.
+</p>
+
+<h2>1.2 Justificación</h2>
+<p>
+  El proyecto se justifica en tres frentes. En lo <strong>técnico</strong>, demuestra la integración
+  de un backend robusto con visualizaciones geoespaciales modernas sin depender de servicios de
+  pago. En lo <strong>académico</strong>, permite aplicar de forma articulada conceptos de bases de
+  datos, desarrollo web, interpolación espacial y control de acceso. En lo <strong>social</strong>,
+  ofrece un modelo replicable de bajo costo para que una entidad pequeña o un grupo de investigación
+  publique información ambiental con calidad y transparencia.
+</p>
+
+<h2>1.3 Objetivos</h2>
+<p><strong>Objetivo general.</strong> Desarrollar un sistema web que permita registrar, analizar y
+visualizar la calidad del aire de una ciudad, integrando datos de estaciones de monitoreo,
+meteorología y delimitaciones territoriales.</p>
+<p><strong>Objetivos específicos.</strong></p>
+<ol>
+  <li>Diseñar un modelo de datos relacional que represente zonas, estaciones, mediciones,
+      meteorología, umbrales y usuarios con roles.</li>
+  <li>Implementar un módulo de captura con validación de rangos, unidades y fechas, y con
+      importación masiva desde CSV y Excel.</li>
+  <li>Construir un mapa de contaminación mediante interpolación IDW y una capa de calor
+      configurable por contaminante, fecha y umbral.</li>
+  <li>Generar reportes por contaminante y por estación, con distribución por niveles, detalle
+      diario y exportación a CSV.</li>
+  <li>Ofrecer una comparación entre dos periodos con variación porcentual por estación.</li>
+  <li>Desplegar la aplicación en un entorno Linux accesible por HTTP, con servicios administrados
+      por systemd.</li>
+</ol>
+
+<h2>1.4 Alcance</h2>
+<p>
+  El alcance incluye la aplicación web completa, los datos de demostración y el despliegue en la
+  nube. Quedan fuera del alcance la integración con sensores físicos o API oficiales, la
+  autenticación federada, el diseño responsive de nivel producción, los certificados TLS y las
+  pruebas automatizadas exhaustivas, que se enuncian como trabajo futuro.
+</p>
+
+<!-- ============ 2 ============ -->
+<h1 id="s2">2. Marco de referencia</h1>
+
+<h2>2.1 Contaminantes y calidad del aire</h2>
+<p>
+  El material particulado (PM2.5 y PM10) se mide en microgramos por metro cúbico y es el indicador
+  de mayor impacto sanitario, porque las partículas finas penetran hasta los alvéolos. Los gases
+  NO₂, SO₂, CO y O₃ se expresan en partes por millón; el ozono es un contaminante secundario que se
+  forma por reacción fotoquímica y suele alcanzar sus máximos en horas de mayor radiación solar.
+  La clasificación de riesgo se realizó con umbrales configurables de cuatro niveles —bajo,
+  moderado, alto y crítico— inspirados en la lógica de los índices de calidad del aire.
+</p>
+
+<h2>2.2 Interpolación por distancia inversa ponderada (IDW)</h2>
+<p>
+  IDW estima el valor de una variable en un punto no muestreado como un promedio ponderado de las
+  observaciones cercanas, donde el peso decrece con la distancia:
+</p>
+<pre><code>ẑ(x) = Σ (wᵢ · zᵢ) / Σ wᵢ        con      wᵢ = 1 / dᵢ²</code></pre>
+<p>
+  Se eligió el exponente 2 porque produce superficies suaves sin desbordar el rango observado, y se
+  incorporó una corrección por coseno de la latitud para que las distancias en longitud y latitud
+  sean comparables en la escala urbana de Bogotá. El cálculo se realiza en el cliente sobre una
+  cuadrícula reducida (factor 4) que luego se escala con suavizado bilineal, lo que mantiene la
+  interacción fluida aun con mapas de pantalla completa.
+</p>
+
+<h2>2.3 Modelo digital de elevaciones</h2>
+<p>
+  El modelo 3D es un <strong>DEM demostrativo</strong>: la elevación de cada punto se interpola a
+  partir de las alturas de las estaciones, no de un modelo de terreno real. Esto es suficiente para
+  explicar el concepto y permite reemplazar la fuente por un DEM de mayor resolución sin cambiar la
+  arquitectura de la vista.
+</p>
+
+<!-- ============ 3 ============ -->
+<h1 id="s3">3. Requisitos</h1>
+
+<h2>3.1 Requisitos funcionales</h2>
+<table>
+  <thead><tr><th style="width:8%">Código</th><th style="width:34%">Requisito</th><th>Implementación</th></tr></thead>
+  <tbody>
+    <tr><td>RF-01</td><td>Información geográfica</td><td>Zonas con polígonos en JSON, estaciones georreferenciadas y mapas base.</td></tr>
+    <tr><td>RF-02</td><td>Visualización geoespacial</td><td>Mapa 2D con IDW y capa de calor; modelo 3D del terreno.</td></tr>
+    <tr><td>RF-03</td><td>Registro de contaminantes</td><td>PM2.5, PM10, NO₂, SO₂, CO y O₃ con unidades y validación.</td></tr>
+    <tr><td>RF-04</td><td>Meteorología</td><td>Temperatura, viento (velocidad y dirección) y humedad relativa.</td></tr>
+    <tr><td>RF-05</td><td>Mapas de contaminación</td><td>Interpolación IDW por contaminante y fecha.</td></tr>
+    <tr><td>RF-06</td><td>Zonas críticas</td><td>Clasificación por umbrales, alertas y estaciones en nivel alto o crítico.</td></tr>
+    <tr><td>RF-07</td><td>Comparación temporal</td><td>Dos periodos con promedio por estación y variación porcentual.</td></tr>
+    <tr><td>RF-08</td><td>Reportes</td><td>Reporte imprimible/PDF, distribución por niveles y exportación CSV.</td></tr>
+    <tr><td>RF-09</td><td>Usuarios y roles</td><td>Autenticación y permisos diferenciados por rol.</td></tr>
+    <tr><td>RF-10</td><td>Configuración</td><td>Umbrales editables que alimentan panel, mapas, alertas y reportes.</td></tr>
+  </tbody>
+</table>
+
+<h2>3.2 Requisitos no funcionales</h2>
+<ul>
+  <li><strong>Usabilidad:</strong> interfaz en español, navegación lateral consistente y mensajes de
+      validación claros.</li>
+  <li><strong>Rendimiento:</strong> interpolación en el cliente; consultas agregadas en la base de
+      datos e índices sobre estación y fecha.</li>
+  <li><strong>Portabilidad:</strong> SQLite en desarrollo y pruebas; configuración por variables de
+      entorno para producción.</li>
+  <li><strong>Seguridad:</strong> sesiones de Django, protección CSRF, contraseñas validadas y
+      permisos declarativos por rol.</li>
+  <li><strong>Mantenibilidad:</strong> separación entre modelos, servicios, formularios y vistas;
+      lógica de clasificación centralizada en un solo módulo.</li>
+  <li><strong>Autonomía:</strong> librerías de mapas, gráficas y 3D incluidas localmente, sin CDN.</li>
+</ul>
+
+<!-- ============ 4 ============ -->
+<h1 id="s4">4. Arquitectura del sistema</h1>
+
+<h2>4.1 Patrón Modelo–Plantilla–Vista</h2>
+<p>
+  Django implementa una variante del patrón MVC denominada <strong>MTV</strong>
+  (Model–Template–View). El modelo define y valida la estructura de los datos; la plantilla
+  describe la presentación; y la vista —que en MVC cumple el papel de controlador— orquesta la
+  petición: consulta el modelo, aplica la lógica de negocio y entrega el contexto a la plantilla.
+  Esta separación permitió concentrar la lógica de análisis en <code>services.py</code> y reutilizarla
+  en el panel, el mapa, la comparación y los reportes.
+</p>
+
+<h2>4.2 Diagrama de despliegue</h2>
+<div class="arch">
+  <div class="node">Navegador<br><small>Leaflet · Chart.js · Three.js</small></div>
+  <div class="arrow">→</div>
+  <div class="node">Nginx<br><small>:80</small></div>
+  <div class="arrow">→</div>
+  <div class="node">Gunicorn<br><small>:8000 · 2 workers</small></div>
+  <div class="arrow">→</div>
+  <div class="node">Django 6.1<br><small>Python 3.14</small></div>
+  <div class="arrow">→</div>
+  <div class="node">SQLite<br><small>db.sqlite3</small></div>
+</div>
+<div class="arch-cap">Nginx sirve <code>/static/</code> directamente y actúa como proxy inverso para el resto de rutas.</div>
+
+<h2>4.3 Tecnologías utilizadas</h2>
+<table>
+  <thead><tr><th style="width:22%">Capa</th><th style="width:26%">Tecnología</th><th>Uso en el proyecto</th></tr></thead>
+  <tbody>
+    <tr><td>Lenguaje</td><td>Python 3.14</td><td>Lógica del servidor, comandos de gestión y datos demo.</td></tr>
+    <tr><td>Framework</td><td>Django 6.1</td><td>ORM, autenticación, formularios, plantillas y administración.</td></tr>
+    <tr><td>Base de datos</td><td>SQLite</td><td>Persistencia local; adecuada para el volumen del proyecto.</td></tr>
+    <tr><td>Servidor WSGI</td><td>Gunicorn 23</td><td>Dos workers en <code>127.0.0.1:8000</code>.</td></tr>
+    <tr><td>Proxy inverso</td><td>Nginx 1.28</td><td>Puerto 80, archivos estáticos y cabeceras de proxy.</td></tr>
+    <tr><td>Mapas</td><td>Leaflet + Leaflet.draw</td><td>Mapa base, capas, dibujo de zonas y marcadores.</td></tr>
+    <tr><td>Gráficas</td><td>Chart.js</td><td>Tendencias, comparación y distribución por niveles.</td></tr>
+    <tr><td>3D</td><td>Three.js + OrbitControls</td><td>Relieve interactivo coloreado por elevación o PM2.5.</td></tr>
+    <tr><td>Importación</td><td>openpyxl</td><td>Lectura de archivos Excel además de CSV.</td></tr>
+  </tbody>
+</table>
+
+<!-- ============ 5 ============ -->
+<h1 id="s5">5. Modelo de datos</h1>
+<p>
+  El modelo relacional se compone de seis entidades. Las relaciones son uno a muchos: una zona
+  agrupa estaciones, y una estación acumula mediciones y observaciones meteorológicas. La tabla de
+  umbrales es independiente y se consulta por clave de contaminante.
+</p>
+<table>
+  <thead><tr><th style="width:20%">Entidad</th><th style="width:45%">Campos principales</th><th>Propósito</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Perfil</strong></td><td>usuario (1:1 con User), rol, teléfono</td>
+        <td>Extiende al usuario con el rol del sistema; se crea automáticamente por señal.</td></tr>
+    <tr><td><strong>Zona</strong></td><td>nombre, descripción, color, polígono (JSON), creada_en</td>
+        <td>Delimitación territorial con color propio y centroide calculado.</td></tr>
+    <tr><td><strong>Estación</strong></td><td>código único, nombre, latitud, longitud, elevación, zona, activa</td>
+        <td>Punto de monitoreo georreferenciado con altura y estado operativo.</td></tr>
+    <tr><td><strong>Medición</strong></td><td>estación, fecha_hora (indexado), pm25, pm10, no2, so2, co, o3, observaciones</td>
+        <td>Registro central de concentraciones; todos los valores son opcionales y no negativos.</td></tr>
+    <tr><td><strong>Meteorología</strong></td><td>estación, fecha_hora, temperatura, viento (velocidad y dirección), humedad</td>
+        <td>Contexto climático asociado a cada estación y momento.</td></tr>
+    <tr><td><strong>Umbral</strong></td><td>contaminante (único), unidad, límite bajo, moderado y alto</td>
+        <td>Parámetros configurables que definen los cuatro niveles de calidad.</td></tr>
+  </tbody>
+</table>
+<p>
+  Se definieron dos índices compuestos —<code>estacion + fecha_hora</code> y <code>fecha_hora</code>—
+  para acelerar los filtros por periodo y por estación, que son los accesos más frecuentes del
+  sistema. Las mediciones se ordenan por fecha descendente para mostrar primero lo más reciente.
+</p>
+
+<h2>5.1 Umbrales por defecto</h2>
+<table>
+  <thead><tr><th>Contaminante</th><th>Unidad</th><th>Bajo</th><th>Moderado</th><th>Alto</th><th>Crítico</th></tr></thead>
+  <tbody>
+    <tr><td>PM2.5</td><td>µg/m³</td><td>≤ 15</td><td>≤ 35</td><td>≤ 55</td><td>&gt; 55</td></tr>
+    <tr><td>PM10</td><td>µg/m³</td><td>≤ 30</td><td>≤ 60</td><td>≤ 100</td><td>&gt; 100</td></tr>
+    <tr><td>NO₂</td><td>ppm</td><td>≤ 0,02</td><td>≤ 0,04</td><td>≤ 0,08</td><td>&gt; 0,08</td></tr>
+    <tr><td>SO₂</td><td>ppm</td><td>≤ 0,01</td><td>≤ 0,03</td><td>≤ 0,06</td><td>&gt; 0,06</td></tr>
+    <tr><td>CO</td><td>ppm</td><td>≤ 1,0</td><td>≤ 3,0</td><td>≤ 6,0</td><td>&gt; 6,0</td></tr>
+    <tr><td>O₃</td><td>ppm</td><td>≤ 0,03</td><td>≤ 0,06</td><td>≤ 0,10</td><td>&gt; 0,10</td></tr>
+  </tbody>
+</table>
+
+<!-- ============ 6 ============ -->
+<h1 id="s6">6. Funcionalidades</h1>
+
+<h2>6.1 Panel de control</h2>
+<p>
+  Presenta el promedio del contaminante seleccionado, el número de estaciones activas, las alertas
+  por nivel alto o crítico, las últimas mediciones, un resumen meteorológico y la tendencia de los
+  últimos 14 días. El panel es el punto de entrada después del inicio de sesión y resume el estado
+  de la red en una sola pantalla.
+</p>
+
+<h2>6.2 Estaciones de monitoreo</h2>
+<p>
+  Permite listar, crear, editar y activar o desactivar estaciones con código único, coordenadas,
+  elevación, zona y descripción. El detalle de cada estación muestra su serie histórica y su última
+  lectura por contaminante. Las estaciones inactivas se excluyen de los cálculos del panel y del
+  mapa, pero conservan su histórico.
+</p>
+
+<h2>6.3 Mediciones</h2>
+<p>
+  Formulario de registro y edición con validación de valores no negativos, filtros por estación,
+  rango de fechas y contaminante, y paginación. Cada medición guarda el usuario que la creó y la
+  fecha de creación, lo que aporta trazabilidad. Todos los contaminantes son opcionales, de modo que
+  una estación puede reportar solo parte de la red de parámetros.
+</p>
+
+<h2>6.4 Meteorología</h2>
+<p>
+  Registra temperatura, velocidad y dirección del viento y humedad relativa. La dirección se traduce
+  automáticamente a punto cardinal (N, NE, E, SE, S, SO, O, NO) para facilitar la lectura, y el
+  historial se puede filtrar por estación y fecha.
+</p>
+
+<h2>6.5 Mapa de contaminación</h2>
+<p>
+  Es el módulo geoespacial principal. Permite seleccionar contaminante y fecha, alternar entre la
+  superficie IDW y una capa de calor, mostrar u ocultar estaciones y zonas, y consultar una leyenda
+  construida con los umbrales vigentes. La superficie se genera en el navegador y se recalcula al
+  mover o ampliar el mapa; los valores medidos se muestran en cada estación para distinguir dato
+  real de valor estimado.
+</p>
+
+<h2>6.6 Zonas de estudio</h2>
+<p>
+  Permite delimitar polígonos directamente sobre el mapa con Leaflet.draw, asignarles nombre, color
+  y descripción, y asociarles estaciones. El polígono se almacena como lista de coordenadas en un
+  campo JSON, lo que evita dependencias de extensiones geoespaciales de la base de datos.
+</p>
+
+<h2>6.7 Comparación temporal</h2>
+<p>
+  Contrasta dos periodos definidos por el usuario. Calcula el promedio por estación en cada
+  periodo, la variación porcentual y un gráfico comparativo, e indica los casos en que no hay datos
+  suficientes para comparar. Es útil para evaluar el efecto de intervenciones o de episodios
+  estacionales.
+</p>
+
+<h2>6.8 Reportes</h2>
+<p>
+  Genera reportes por contaminante o por estación con estadísticas descriptivas (promedio, mínimo,
+  máximo y número de registros), distribución porcentual por niveles, detalle diario y exportación
+  a CSV. La versión imprimible usa los estilos del navegador para guardar como PDF, sin depender de
+  librerías de generación de documentos.
+</p>
+
+<h2>6.9 Modelo 3D</h2>
+<p>
+  Construye un relieve interactivo a partir de las elevaciones de las estaciones, con exageración
+  vertical ajustable y coloración por elevación o por concentración de PM2.5. Las estaciones se
+  representan como marcadores interactivos sobre el terreno, de modo que el usuario puede
+  relacionar la altura del terreno con los niveles medidos.
+</p>
+
+<h2>6.10 Importación de datos</h2>
+<p>
+  Admite archivos CSV y Excel para estaciones y mediciones. La importación valida fila a fila
+  —existencia de la estación, formato numérico, formato de fecha y rangos— y devuelve un informe con
+  el número de filas procesadas y los errores encontrados, sin abortar todo el archivo por una fila
+  defectuosa.
+</p>
+
+<h2>6.11 Usuarios y umbrales</h2>
+<p>
+  La administración de usuarios permite crear cuentas, asignar rol y activarlas o desactivarlas. La
+  pantalla de umbrales edita los tres límites de cada contaminante; los cambios se reflejan de
+  inmediato en el panel, el mapa, las alertas y los reportes, porque todos consumen la misma función
+  de clasificación.
+</p>
+
+<!-- ============ 7 ============ -->
+<h1 id="s7">7. Seguridad y control de acceso</h1>
+<p>
+  La autenticación se apoya en el sistema de usuarios de Django, con sesiones y protección CSRF en
+  todos los formularios. Los permisos se resuelven con el decorador <code>roles_permitidos</code>,
+  que exige administrador cuando se invoca sin argumentos y admite combinaciones explícitas de
+  roles en los demás casos. El decorador redirige al panel con un mensaje cuando el rol no está
+  autorizado, en lugar de exponer un error técnico.
+</p>
+<table>
+  <thead><tr><th>Rol</th><th>Permisos principales</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Administrador</strong></td><td>Acceso completo; usuarios, estaciones, zonas y umbrales.</td></tr>
+    <tr><td><strong>Técnico ambiental</strong></td><td>Registra y edita mediciones y meteorología; importa datos.</td></tr>
+    <tr><td><strong>Analista ambiental</strong></td><td>Consulta mapas, comparaciones y reportes.</td></tr>
+    <tr><td><strong>Usuario de consulta</strong></td><td>Visualiza panel, mapas y reportes sin editar.</td></tr>
+  </tbody>
+</table>
+<p>
+  En producción la aplicación se ejecuta con <code>DEBUG=False</code>, una <code>SECRET_KEY</code>
+  aleatoria almacenada en un archivo de entorno con permisos 600, y <code>ALLOWED_HOSTS</code> y
+  <code>CSRF_TRUSTED_ORIGINS</code> restringidos a la dirección real del servidor. Las contraseñas
+  pasan por los validadores de Django (longitud mínima, similitud con datos del usuario, contraseñas
+  comunes y numéricas).
+</p>
+
+<!-- ============ 8 ============ -->
+<h1 id="s8">8. Lógica de análisis</h1>
+
+<h2>8.1 Clasificación por umbrales</h2>
+<p>
+  La función <code>clasificar()</code> recibe un contaminante y un valor, recupera su umbral y
+  devuelve uno de cuatro niveles con etiqueta, color y clase CSS. Cuando no hay valor o no existe
+  umbral, devuelve <em>sin dato</em>. Al centralizar esta lógica se garantiza que el mismo valor
+  reciba la misma clasificación en el panel, el mapa, los reportes y las alertas.
+</p>
+<table>
+  <thead><tr><th>Nivel</th><th>Color</th><th>Criterio</th></tr></thead>
+  <tbody>
+    <tr><td><span class="badge b-low">Bajo</span></td><td>Verde #16a34a</td><td>valor ≤ límite bajo</td></tr>
+    <tr><td><span class="badge b-mod">Moderado</span></td><td>Amarillo #eab308</td><td>límite bajo &lt; valor ≤ límite moderado</td></tr>
+    <tr><td><span class="badge b-high">Alto</span></td><td>Naranja #f97316</td><td>límite moderado &lt; valor ≤ límite alto</td></tr>
+    <tr><td><span class="badge b-crit">Crítico</span></td><td>Rojo #dc2626</td><td>valor &gt; límite alto</td></tr>
+  </tbody>
+</table>
+
+<h2>8.2 Estadísticas y series</h2>
+<p>
+  El módulo de servicios concentra los cálculos: estadísticas descriptivas por consulta, última
+  medición por estación hasta una fecha, distribución porcentual por niveles, serie diaria para los
+  últimos <em>n</em> días y promedios por estación entre dos fechas. La variación porcentual se
+  calcula como <code>(actual − anterior) / anterior × 100</code> y se devuelve vacía cuando el
+  periodo base es cero o inexistente, para no generar indicadores engañosos.
+</p>
+
+<h2>8.3 Datos de demostración</h2>
+<p>
+  El comando <code>seed_demo</code> genera 45 días de datos con patrones horarios realistas: dos
+  picos de tráfico, episodios de contaminación, diferencias por estación mediante factores de
+  emisión y pérdidas ocasionales de datos para probar los estados «sin dato». El comando es
+  idempotente: recrea usuarios, zonas, estaciones y umbrales, y reemplaza mediciones y observaciones
+  meteorológicas existentes.
+</p>
+
+<!-- ============ 9 ============ -->
+<h1 id="s9">9. Pruebas y verificación</h1>
+<p>
+  Se ejecutaron tres niveles de verificación: comprobación estática del proyecto, pruebas de humo
+  sobre todas las rutas con una sesión autenticada, y verificación funcional del despliegue por HTTP
+  público.
+</p>
+<h2>9.1 Comprobación estática</h2>
+<pre><code>$ .venv/Scripts/python manage.py check
+System check identified no issues (0 silenced).</code></pre>
+
+<h2>9.2 Pruebas de humo (24 rutas)</h2>
+<p>
+  Con el cliente de pruebas de Django y una sesión de administrador se recorrieron todas las vistas,
+  incluidas las que requieren parámetros como el identificador de una estación o de una medición.
+  Resultado: <strong>24 de 24 respuestas 200</strong>. No se registraron excepciones.
+</p>
+
+<h2>9.3 Verificación del despliegue</h2>
+<table>
+  <thead><tr><th>Recurso</th><th>Código</th><th>Tamaño</th></tr></thead>
+  <tbody>
+    <tr><td><code>/login/</code></td><td>200</td><td>5.368 B</td></tr>
+    <tr><td><code>/</code> (panel)</td><td>200</td><td>32.053 B</td></tr>
+    <tr><td><code>/estaciones/</code></td><td>200</td><td>45.993 B</td></tr>
+    <tr><td><code>/mediciones/</code></td><td>200</td><td>54.411 B</td></tr>
+    <tr><td><code>/meteorologia/</code></td><td>200</td><td>33.779 B</td></tr>
+    <tr><td><code>/zonas/</code></td><td>200</td><td>20.714 B</td></tr>
+    <tr><td><code>/mapa/</code></td><td>200</td><td>34.507 B</td></tr>
+    <tr><td><code>/comparar/</code></td><td>200</td><td>23.193 B</td></tr>
+    <tr><td><code>/reportes/</code></td><td>200</td><td>29.756 B</td></tr>
+    <tr><td><code>/modelo-3d/</code></td><td>200</td><td>30.371 B</td></tr>
+    <tr><td><code>/api/mapa/</code> (JSON)</td><td>200</td><td>3.000 B</td></tr>
+    <tr><td><code>/reportes/csv/</code></td><td>200</td><td>1.445 B</td></tr>
+    <tr><td><code>/static/js/app.js</code></td><td>200</td><td>7.876 B</td></tr>
+    <tr><td><code>/static/vendor/leaflet.js</code></td><td>200</td><td>147.552 B</td></tr>
+    <tr><td><code>/static/vendor/three.min.js</code></td><td>200</td><td>603.445 B</td></tr>
+    <tr><td><code>/static/css/app.css</code></td><td>200</td><td>48.020 B</td></tr>
+  </tbody>
+</table>
+<p>
+  También se verificó el flujo completo de autenticación por HTTP: obtención del token CSRF,
+  envío de credenciales, creación de sesión y acceso a las páginas protegidas.
+</p>
+<div class="warn">
+  <strong>Observación.</strong> El script de aprovisionamiento imprime «login HTTP: 400» al final.
+  Es una falsa alarma: su comprobación final hace <code>curl</code> a <code>localhost</code> sin la
+  cabecera <code>Host</code>, y como <code>ALLOWED_HOSTS</code> está restringido a la IP pública,
+  Django responde 400. La petición correcta —con la cabecera <code>Host</code>— devuelve 200.
+</div>
+
+<!-- ============ 10 ============ -->
+<h1 id="s10">10. Despliegue en AWS</h1>
+
+<h2>10.1 Infraestructura</h2>
+<table>
+  <thead><tr><th style="width:26%">Elemento</th><th>Configuración</th></tr></thead>
+  <tbody>
+    <tr><td>Proveedor</td><td>AWS Academy Learner Lab · región us-east-1</td></tr>
+    <tr><td>Instancia</td><td>EC2 t3.micro · Ubuntu Server 26.04 LTS</td></tr>
+    <tr><td>Puertos</td><td>22 (SSH, restringido a la IP del autor) y 80 (HTTP, público)</td></tr>
+    <tr><td>Servidor web</td><td>Nginx 1.28.3 como proxy inverso y servidor de estáticos</td></tr>
+    <tr><td>Aplicación</td><td>Gunicorn 23 con 2 workers en 127.0.0.1:8000</td></tr>
+    <tr><td>Supervisión</td><td>systemd (<code>monitor-aire.service</code>, reinicio automático)</td></tr>
+    <tr><td>Configuración</td><td><code>/etc/monitor-aire.env</code> · permisos 600 · <code>DEBUG=False</code></td></tr>
+    <tr><td>Estáticos</td><td><code>collectstatic</code> → 151 archivos servidos por Nginx</td></tr>
+  </tbody>
+</table>
+
+<h2>10.2 Proceso de aprovisionamiento</h2>
+<ol>
+  <li>Crear la instancia, el par de llaves y el grupo de seguridad con SSH y HTTP.</li>
+  <li>Instalar <code>python3-venv</code>, <code>python3-pip</code>, <code>nginx</code> y
+      <code>unzip</code>.</li>
+  <li>Transferir el proyecto excluyendo el entorno virtual local, la base de datos y las llaves
+      privadas.</li>
+  <li>Crear el entorno virtual e instalar <code>requirements-prod.txt</code> (Django y Gunicorn).</li>
+  <li>El script detecta la IP pública automáticamente desde la metadata de EC2 y la aplica a
+      <code>DJANGO_ALLOWED_HOSTS</code> y <code>DJANGO_CSRF_TRUSTED_ORIGINS</code>; Nginx usa
+      <code>server_name _</code>, por lo que acepta cualquier host.</li>
+  <li>Ejecutar el script: variables de entorno, servicio systemd, sitio de Nginx, migraciones,
+      datos demo, estáticos y arranque de servicios.</li>
+  <li>Verificar servicios y rutas por HTTP.</li>
+</ol>
+
+<h2>10.3 Ajuste necesario para los archivos estáticos</h2>
+<p>
+  El directorio personal <code>/home/ubuntu</code> tiene permisos <code>750</code>, de modo que el
+  usuario <code>www-data</code> de Nginx no podía atravesarlo para leer
+  <code>staticfiles/</code>. Se incorporó el grupo al usuario del servidor web y se reinició el
+  servicio:
+</p>
+<pre><code>sudo usermod -aG ubuntu www-data
+sudo systemctl restart nginx</code></pre>
+<p>
+  Sin este ajuste la aplicación responde, pero las hojas de estilo, los mapas y las gráficas no
+  cargan.
+</p>
+
+<pre><code># Servicios
+$ sudo systemctl is-enabled monitor-aire nginx
+enabled
+enabled
+$ sudo systemctl is-active monitor-aire nginx
+active
+active
+
+# Respuesta HTTP
+$ curl -sI -H 'Host: &lt;ip&gt;' http://127.0.0.1/login/
+HTTP/1.1 200 OK
+Server: nginx/1.28.3 (Ubuntu)</code></pre>
+
+<div class="note">
+  <strong>Sobre la URL de demostración.</strong> La aplicación quedó publicada en
+  <code>http://52.22.46.176</code> mediante una <strong>dirección IP elástica</strong>, de modo que
+  la dirección permanece estable aunque la instancia se detenga y se vuelva a iniciar. Para
+  sobrevivir a cualquier cambio de IP se instaló la unidad <code>airevigia-ip.service</code>, que en
+  cada arranque detecta la dirección pública y actualiza <code>DJANGO_ALLOWED_HOSTS</code> y
+  <code>DJANGO_CSRF_TRUSTED_ORIGINS</code> antes de reiniciar la aplicación.
+</div>
+
+<h2>10.4 Dirección IP estable</h2>
+<p>
+  La IPv4 pública de una instancia EC2 es dinámica: se libera y se reasigna al detener y arrancar
+  la máquina. Para eliminar esa dependencia se asignó una dirección IP elástica y se asoció a la
+  instancia. La asociación se realizó sobre la interfaz de red principal, sin especificar una IP
+  privada. Como respaldo, la unidad <code>airevigia-ip.service</code> relee la dirección desde la
+  metadata de la instancia (IMDSv2, con respaldo en un servicio externo) y reescribe la
+  configuración, por lo que la aplicación sigue siendo accesible incluso si la IP elástica se
+  pierde al reiniciar el laboratorio.
+</p>
+<pre><code># Verificación de la dirección estable
+$ grep -E 'ALLOWED_HOSTS|CSRF' /etc/monitor-aire.env
+DJANGO_ALLOWED_HOSTS=52.22.46.176
+DJANGO_CSRF_TRUSTED_ORIGINS=http://52.22.46.176
+
+$ systemctl is-enabled airevigia-ip
+enabled</code></pre>
+
+<!-- ============ 11 ============ -->
+<h1 id="s11">11. Resultados</h1>
+<p>
+  El sistema quedó operativo con datos de demostración de 45 días: 4 zonas, 10 estaciones (9
+  activas), 3.231 mediciones y 3.231 observaciones meteorológicas, lo que suma más de 19.000 valores
+  de contaminantes y 12.000 de variables climáticas. Todas las rutas de la aplicación responden con
+  código 200 y los recursos estáticos se sirven correctamente desde Nginx.
+</p>
+<p>
+  Desde el punto de vista funcional, el proyecto cumple los diez requisitos planteados: la misma
+  clasificación alimenta el panel, el mapa, la comparación y los reportes; la interpolación IDW se
+  recalcula en tiempo real sin consumo de servidor; y el control de acceso impide que un usuario de
+  consulta modifique datos. Desde el punto de vista operativo, el despliegue se resuelve con un
+  único script idempotente y dos servicios administrados por systemd.
+</p>
+
+<h2>11.1 Tamaño del código</h2>
+<table>
+  <thead><tr><th>Componente</th><th>Archivos</th><th>Líneas aproximadas</th></tr></thead>
+  <tbody>
+    <tr><td>Python (configuración, app, comandos y migraciones)</td><td>23</td><td>2.294</td></tr>
+    <tr><td>Plantillas HTML</td><td>20</td><td>3.176</td></tr>
+    <tr><td>JavaScript propio</td><td>1</td><td>176</td></tr>
+    <tr><td>Hojas de estilo</td><td>1</td><td>1.098</td></tr>
+  </tbody>
+</table>
+
+<!-- ============ 12 ============ -->
+<h1 id="s12">12. Limitaciones</h1>
+<ul>
+  <li><strong>Datos simulados:</strong> las mediciones son demostrativas y no sustituyen una red de
+      monitoreo real.</li>
+  <li><strong>DEM aproximado:</strong> el relieve 3D se interpola con las elevaciones de las
+      estaciones; no es un modelo digital del terreno de alta resolución.</li>
+  <li><strong>IDW en el cliente:</strong> la precisión depende de la densidad de estaciones y del
+      exponente elegido; no modela barreras físicas ni vientos.</li>
+  <li><strong>Sin TLS:</strong> el laboratorio no ofrece dominio ni certificado, por lo que la
+      publicación es HTTP.</li>
+  <li><strong>SQLite:</strong> adecuada para el volumen actual, pero limitada para escrituras
+      concurrentes intensivas.</li>
+  <li><strong>IP efímera:</strong> la dirección del laboratorio cambia al reiniciar la instancia.</li>
+  <li><strong>Pruebas:</strong> la verificación fue manual y por pruebas de humo; no hay suite
+      automatizada.</li>
+</ul>
+
+<!-- ============ 13 ============ -->
+<h1 id="s13">13. Conclusiones</h1>
+<ol>
+  <li>Un framework maduro como Django permite construir en un solo proyecto la captura validada, el
+      análisis y la publicación por roles, sin fragmentar la información en hojas de cálculo.</li>
+  <li>Centralizar la lógica de clasificación en un módulo de servicios garantiza coherencia entre
+      panel, mapas, alertas y reportes, y reduce el coste de mantenimiento.</li>
+  <li>La interpolación IDW ejecutada en el navegador demuestra que es posible ofrecer análisis
+      geoespacial interactivo sin infraestructura especializada ni licencias.</li>
+  <li>La incorporación de librerías locales (Leaflet, Chart.js, Three.js) hace que la aplicación
+      dependa únicamente de las teselas del mapa base, lo que simplifica el despliegue y mejora la
+      privacidad.</li>
+  <li>El despliegue con Nginx, Gunicorn y systemd sobre una instancia de bajo costo resulta
+      suficiente para el volumen del proyecto y reproducible mediante un script idempotente.</li>
+  <li>El ejercicio evidencia la importancia de los detalles de infraestructura —permisos del
+      directorio personal, variables de entorno, cabecera <code>Host</code>— que no aparecen en el
+      desarrollo local pero condicionan el funcionamiento en producción.</li>
+</ol>
+
+<!-- ============ 14 ============ -->
+<h1 id="s14">14. Trabajo futuro</h1>
+<ul>
+  <li>Migrar a PostgreSQL con PostGIS para consultas espaciales nativas y mayor concurrencia.</li>
+  <li>Exponer una API REST (Django REST Framework) y separar el cliente en una aplicación con
+      estado reactivo.</li>
+  <li>Integrar fuentes reales: API de calidad del aire, sensores de bajo costo y estaciones
+      oficiales.</li>
+  <li>Implementar pruebas automatizadas de modelos, vistas y permisos, y un flujo de integración
+      continua.</li>
+  <li>Añadir HTTPS con dominio propio, compresión y caché de respuestas.</li>
+  <li>Incorporar series de tiempo con pronóstico y detección de episodios.</li>
+  <li>Mejorar la accesibilidad (WCAG 2.1) y la experiencia en dispositivos móviles.</li>
+</ul>
+
+<!-- ============ 15 ============ -->
+<h1 id="s15">15. Referencias</h1>
+<ul style="font-size:9.5pt">
+  <li>Django Software Foundation. <em>Django Documentation</em> (versión 6.1). https://docs.djangoproject.com</li>
+  <li>Organización Mundial de la Salud. <em>WHO global air quality guidelines</em>. Ginebra, 2021.</li>
+  <li>Shepard, D. (1968). «A two-dimensional interpolation function for irregularly-spaced data».
+      <em>Proceedings of the 23rd ACM National Conference</em>, pp. 517–524.</li>
+  <li>Instituto de Hidrología, Meteorología y Estudios Ambientales (IDEAM). <em>Informe del estado
+      de la calidad del aire en Colombia</em>.</li>
+  <li>U.S. Environmental Protection Agency. <em>Air Quality Index (AQI) — Technical Assistance
+      Document</em>.</li>
+  <li>Leaflet. <em>Leaflet Documentation</em>. https://leafletjs.com</li>
+  <li>Chart.js. <em>Chart.js Documentation</em>. https://www.chartjs.org</li>
+  <li>Three.js. <em>Three.js Documentation</em>. https://threejs.org</li>
+  <li>OpenStreetMap Foundation. <em>Tile usage policy</em>. https://wiki.openstreetmap.org</li>
+</ul>
+
+<!-- ============ ANEXOS ============ -->
+<h1 id="anexos" class="pagebreak">Anexos</h1>
+
+<h2>A. Estructura del proyecto</h2>
+<pre><code>monitor_aire/
+├── config/                  # Configuración de Django y rutas raíz
+├── monitoreo/
+│   ├── management/commands/ # seed_demo (datos de demostración)
+│   ├── migrations/          # Esquema de base de datos
+│   ├── templatetags/        # Filtros e íconos para plantillas
+│   ├── constants.py         # Contaminantes, niveles y roles
+│   ├── forms.py             # Formularios y validaciones
+│   ├── models.py            # Perfil, Zona, Estación, Medición, Meteorología, Umbral
+│   ├── services.py          # Clasificación, estadísticas y series
+│   └── views.py             # Vistas, permisos, importación y API del mapa
+├── templates/               # Plantillas HTML
+├── static/
+│   ├── css/app.css
+│   ├── js/app.js
+│   └── vendor/              # Leaflet, Chart.js, Three.js, Leaflet.draw
+├── deploy/                  # Scripts de aprovisionamiento y verificación
+├── docs/                    # Guiones, checklist e informe
+├── db.sqlite3
+├── iniciar.bat
+├── manage.py
+└── requirements.txt</code></pre>
+
+<h2>B. Usuarios de demostración</h2>
+<table>
+  <thead><tr><th>Usuario</th><th>Contraseña</th><th>Rol</th></tr></thead>
+  <tbody>
+    <tr><td><code>admin</code></td><td><code>admin123</code></td><td>Administrador</td></tr>
+    <tr><td><code>tecnico</code></td><td><code>tecnico123</code></td><td>Técnico ambiental</td></tr>
+    <tr><td><code>analista</code></td><td><code>analista123</code></td><td>Analista ambiental</td></tr>
+    <tr><td><code>consulta</code></td><td><code>consulta123</code></td><td>Usuario de consulta</td></tr>
+  </tbody>
+</table>
+
+<h2>C. Comandos de operación</h2>
+<pre><code># Desarrollo local
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe manage.py migrate
+.venv\Scripts\python.exe manage.py seed_demo
+.venv\Scripts\python.exe manage.py runserver
+
+# Verificación
+python manage.py check
+python manage.py showmigrations
+
+# Producción (servidor)
+sudo systemctl status monitor-aire nginx
+sudo systemctl restart monitor-aire
+sudo journalctl -u monitor-aire -n 50
+sudo nginx -t</code></pre>
+
+<footer>
+  AireVigía · Proyecto académico 2026 · Datos de demostración de Bogotá D.C.<br>
+  Mapas: © OpenStreetMap contributors · Alternativa: Esri
+</footer>
+
+</body>
+</html>
