@@ -79,10 +79,16 @@
   .badge { display: inline-block; padding: 1px 7px; border-radius: 10px; font-size: 8pt; font-weight: 600; color: #fff; }
   .b-low { background: #16a34a; } .b-mod { background: #eab308; color:#3f2f00; }
   .b-high { background: #f97316; } .b-crit { background: #dc2626; }
+  .lnk { color: #0b5cad; text-decoration: underline; word-break: break-all; }
+  .links-box { background: #eff6ff; border: 1.5px solid #3b82f6; border-radius: 6px;
+               padding: 10px 14px; margin: 14mm 0 0; font-size: 9.6pt; page-break-inside: avoid; }
+  .links-box h4 { margin: 0 0 .4em; color: #1d4ed8; font-size: 11pt; }
+  .links-box div { margin-bottom: 3px; }
+  .links-box b { display: inline-block; min-width: 42mm; color: #1e3a8a; }
   .pagebreak { page-break-before: always; }
   footer { margin-top: 2.5em; padding-top: .8em; border-top: 1px solid #cbd5e1;
            font-size: 8.3pt; color: #64748b; text-align: center; }
-  @media print { a { color: inherit; text-decoration: none; } }
+  @media print { .toc a { color: inherit; text-decoration: none; } }
 </style>
 </head>
 <body>
@@ -148,6 +154,19 @@
   <div class="lvl1"><span class="num">6.</span><a href="#s6">Anexos</a></div>
 </div>
 
+<div class="links-box">
+  <h4>Links de la entrega</h4>
+  <div><b>Link de despliegue</b>
+      <a class="lnk" href="http://52.22.46.176/login/">http://52.22.46.176/login/</a>
+      &nbsp;(usuario <code>admin</code> / <code>admin123</code>)</div>
+  <div><b>Repositorio Git</b>
+      <a class="lnk" href="https://github.com/Xanchi12/AireVig-a">https://github.com/Xanchi12/AireVig-a</a></div>
+  <div><b>Video técnico</b>
+      <a class="lnk" href="https://drive.google.com/file/d/1-f1gkrTzM0u4-afTRNq7QvD3t5D1x7Nh/view">https://drive.google.com/file/d/1-f1gkrTzM0u4-afTRNq7QvD3t5D1x7Nh/view</a></div>
+  <div><b>Video de presentación</b>
+      <a class="lnk" href="https://drive.google.com/file/d/1erDUrd5Z6ojkedhXomojpqPowriN8NVr/view">https://drive.google.com/file/d/1erDUrd5Z6ojkedhXomojpqPowriN8NVr/view</a></div>
+</div>
+
 <!-- ================= 1. INTRODUCCIÓN ================= -->
 <h1 id="s1" class="pagebreak">1. Introducción</h1>
 <p>
@@ -184,20 +203,20 @@
   <tbody>
     <tr>
       <td><strong>Link de despliegue</strong><br><small>(aplicación en vivo)</small></td>
-      <td><a href="http://52.22.46.176/login/">http://52.22.46.176/login/</a><br>
+      <td><a class="lnk" href="http://52.22.46.176/login/">http://52.22.46.176/login/</a><br>
           Usuario demo: <code>admin</code> &nbsp;·&nbsp; Contraseña: <code>admin123</code></td>
     </tr>
     <tr>
       <td><strong>Repositorio Git</strong></td>
-      <td><a href="https://github.com/Xanchi12/AireVig-a">https://github.com/Xanchi12/AireVig-a</a></td>
+      <td><a class="lnk" href="https://github.com/Xanchi12/AireVig-a">https://github.com/Xanchi12/AireVig-a</a></td>
     </tr>
     <tr>
       <td><strong>Drive de videos</strong><br><small>(video técnico)</small></td>
-      <td><a href="https://drive.google.com/file/d/1-f1gkrTzM0u4-afTRNq7QvD3t5D1x7Nh/view">https://drive.google.com/file/d/1-f1gkrTzM0u4-afTRNq7QvD3t5D1x7Nh/view</a></td>
+      <td><a class="lnk" href="https://drive.google.com/file/d/1-f1gkrTzM0u4-afTRNq7QvD3t5D1x7Nh/view">https://drive.google.com/file/d/1-f1gkrTzM0u4-afTRNq7QvD3t5D1x7Nh/view</a></td>
     </tr>
     <tr>
       <td><strong>Drive de videos</strong><br><small>(video de presentación)</small></td>
-      <td><a href="https://drive.google.com/file/d/1erDUrd5Z6ojkedhXomojpqPowriN8NVr/view">https://drive.google.com/file/d/1erDUrd5Z6ojkedhXomojpqPowriN8NVr/view</a></td>
+      <td><a class="lnk" href="https://drive.google.com/file/d/1erDUrd5Z6ojkedhXomojpqPowriN8NVr/view">https://drive.google.com/file/d/1erDUrd5Z6ojkedhXomojpqPowriN8NVr/view</a></td>
     </tr>
   </tbody>
 </table>
@@ -897,13 +916,13 @@ sudo nginx -t</code></pre>
   <thead><tr><th style="width:26%">Recurso</th><th>Enlace</th></tr></thead>
   <tbody>
     <tr><td><strong>Link de despliegue</strong></td>
-        <td><a href="http://52.22.46.176/login/">http://52.22.46.176/login/</a> · <code>admin</code> / <code>admin123</code></td></tr>
+        <td><a class="lnk" href="http://52.22.46.176/login/">http://52.22.46.176/login/</a> · <code>admin</code> / <code>admin123</code></td></tr>
     <tr><td><strong>Repositorio Git</strong></td>
-        <td><a href="https://github.com/Xanchi12/AireVig-a">https://github.com/Xanchi12/AireVig-a</a></td></tr>
+        <td><a class="lnk" href="https://github.com/Xanchi12/AireVig-a">https://github.com/Xanchi12/AireVig-a</a></td></tr>
     <tr><td><strong>Video técnico</strong></td>
-        <td><a href="https://drive.google.com/file/d/1-f1gkrTzM0u4-afTRNq7QvD3t5D1x7Nh/view">https://drive.google.com/file/d/1-f1gkrTzM0u4-afTRNq7QvD3t5D1x7Nh/view</a></td></tr>
+        <td><a class="lnk" href="https://drive.google.com/file/d/1-f1gkrTzM0u4-afTRNq7QvD3t5D1x7Nh/view">https://drive.google.com/file/d/1-f1gkrTzM0u4-afTRNq7QvD3t5D1x7Nh/view</a></td></tr>
     <tr><td><strong>Video de presentación</strong></td>
-        <td><a href="https://drive.google.com/file/d/1erDUrd5Z6ojkedhXomojpqPowriN8NVr/view">https://drive.google.com/file/d/1erDUrd5Z6ojkedhXomojpqPowriN8NVr/view</a></td></tr>
+        <td><a class="lnk" href="https://drive.google.com/file/d/1erDUrd5Z6ojkedhXomojpqPowriN8NVr/view">https://drive.google.com/file/d/1erDUrd5Z6ojkedhXomojpqPowriN8NVr/view</a></td></tr>
   </tbody>
 </table>
 
